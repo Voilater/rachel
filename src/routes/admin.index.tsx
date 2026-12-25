@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { useInventory } from "@/lib/inventory-store";
 import {
   formatOrderDate,
   orderStatusLabels,
@@ -8,23 +7,25 @@ import {
   useOrders,
 } from "@/lib/orders-store";
 import { formatPrice, siteConfig } from "@/lib/site-data";
+import { getInventorySummary } from "@/server/products";
 
 export const Route = createFileRoute("/admin/")({
   head: () => ({
     meta: [{ title: `Admin Dashboard — ${siteConfig.name}` }],
   }),
+  loader: () => getInventorySummary(),
   component: AdminDashboardPage,
 });
 
 function AdminDashboardPage() {
-  const { products, lowStockProducts, totalStock, inventoryValue } = useInventory();
+  const inventory = Route.useLoaderData();
   const { recentOrders, pendingCount } = useOrders();
-
-  const outOfStock = products.filter((p) => p.stock === 0);
 
   return (
     <div>
-      <h1 className="font-serif text-2xl text-burgundy md:text-3xl">Dashboard</h1>
+      <h1 className="font-serif text-2xl text-burgundy md:text-3xl">
+        Dashboard
+      </h1>
       <p className="mt-2 text-sm text-muted-foreground md:text-base">
         Studio overview — orders &amp; inventory
       </p>
@@ -32,21 +33,31 @@ function AdminDashboardPage() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Open orders" value={String(pendingCount)} highlight />
         <StatCard label="Total orders" value={String(recentOrders.length)} />
-        <StatCard label="Total SKUs" value={String(products.length)} />
-        <StatCard label="Units in stock" value={String(totalStock)} />
-        <StatCard label="Inventory value" value={formatPrice(inventoryValue)} />
+        <StatCard label="Total SKUs" value={String(inventory.productCount)} />
+        <StatCard label="Units in stock" value={String(inventory.totalStock)} />
+        <StatCard
+          label="Inventory value"
+          value={formatPrice(inventory.inventoryValue)}
+        />
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-white p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl text-foreground">Recent orders</h2>
-            <Link to="/admin/orders" className="text-sm font-medium text-burgundy hover:underline">
+            <h2 className="font-serif text-xl text-foreground">
+              Recent orders
+            </h2>
+            <Link
+              to="/admin/orders"
+              className="text-sm font-medium text-burgundy hover:underline"
+            >
               View all →
             </Link>
           </div>
           {recentOrders.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">No customer orders yet.</p>
+            <p className="mt-4 text-sm text-muted-foreground">
+              No customer orders yet.
+            </p>
           ) : (
             <ul className="mt-4 space-y-3">
               {recentOrders.slice(0, 5).map((order) => (
@@ -61,7 +72,9 @@ function AdminDashboardPage() {
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-semibold text-burgundy">{formatPrice(order.total)}</p>
+                    <p className="font-semibold text-burgundy">
+                      {formatPrice(order.total)}
+                    </p>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${orderStatusStyles[order.status]}`}
                     >
@@ -75,15 +88,21 @@ function AdminDashboardPage() {
         </section>
 
         <section className="rounded-2xl border border-border bg-white p-6">
-          <h2 className="font-serif text-xl text-foreground">Low stock alerts</h2>
-          {lowStockProducts.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">All items are well stocked.</p>
+          <h2 className="font-serif text-xl text-foreground">
+            Low stock alerts
+          </h2>
+          {inventory.lowStockProducts.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">
+              All items are well stocked.
+            </p>
           ) : (
             <ul className="mt-4 space-y-3">
-              {lowStockProducts.slice(0, 5).map((p) => (
+              {inventory.lowStockProducts.map((p) => (
                 <li key={p.id} className="flex justify-between text-sm">
                   <span>{p.name}</span>
-                  <span className="font-medium text-burgundy">{p.stock} left</span>
+                  <span className="font-medium text-burgundy">
+                    {p.stock} left
+                  </span>
                 </li>
               ))}
             </ul>
@@ -98,12 +117,16 @@ function AdminDashboardPage() {
 
         <section className="rounded-2xl border border-border bg-white p-6">
           <h2 className="font-serif text-xl text-foreground">Out of stock</h2>
-          {outOfStock.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">No out-of-stock items.</p>
+          {inventory.outOfStockProducts.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">
+              No out-of-stock items.
+            </p>
           ) : (
             <ul className="mt-4 space-y-3">
-              {outOfStock.slice(0, 5).map((p) => (
-                <li key={p.id} className="text-sm text-muted-foreground">{p.name}</li>
+              {inventory.outOfStockProducts.map((p) => (
+                <li key={p.id} className="text-sm text-muted-foreground">
+                  {p.name}
+                </li>
               ))}
             </ul>
           )}
@@ -124,7 +147,9 @@ function StatCard({
 }) {
   return (
     <div className="rounded-2xl border border-border bg-white p-5">
-      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
       <p
         className={`mt-2 font-serif text-2xl ${highlight ? "text-burgundy" : "text-foreground"}`}
       >

@@ -1,10 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { PageLayout } from "@/components/layout/PageLayout";
-import { siteConfig } from "@/lib/site-data";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/lifestyle")({
-  head: () => ({ meta: [{ title: `Lifestyle — ${siteConfig.name}` }] }),
+  head: () =>
+    buildPageHead({
+      title: "Jewelry Lifestyle Inspiration",
+      description:
+        "Ideas for wearing, gifting, and styling handcrafted Rachel Paradise jewelry for everyday life and special occasions.",
+      path: "/lifestyle",
+    }),
   component: LifestylePage,
 });
 
@@ -33,19 +39,32 @@ function LifestylePage() {
   return (
     <PageLayout>
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24">
-        <h1 className="text-center font-serif text-4xl text-burgundy md:text-5xl">Lifestyle</h1>
+        <h1 className="text-center font-serif text-4xl text-burgundy md:text-5xl">
+          Lifestyle
+        </h1>
         <p className="mx-auto mt-5 max-w-2xl text-center text-muted-foreground">
           Inspiration for wearing, gifting, and living with handcrafted jewelry.
         </p>
         <div className="mt-14 grid gap-8 md:grid-cols-3">
           {stories.map((story) => (
-            <article key={story.title} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <article
+              key={story.title}
+              className="overflow-hidden rounded-2xl bg-white shadow-sm"
+            >
               <div className="aspect-[6/5] overflow-hidden">
-                <img src={story.image} alt={story.title} className="size-full object-cover" />
+                <img
+                  src={story.image}
+                  alt={story.title}
+                  className="size-full object-cover"
+                />
               </div>
               <div className="p-6">
-                <h2 className="font-serif text-xl text-burgundy">{story.title}</h2>
-                <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{story.text}</p>
+                <h2 className="font-serif text-xl text-burgundy">
+                  {story.title}
+                </h2>
+                <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+                  {story.text}
+                </p>
               </div>
             </article>
           ))}

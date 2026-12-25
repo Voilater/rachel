@@ -1157,6 +1157,11 @@ function CheckoutPage() {
                     <p className="truncate text-sm font-medium">
                       {item.product.name}
                     </p>
+                    {item.subtitle.startsWith("Option:") && (
+                      <p className="text-xs text-muted-foreground">
+                        {item.subtitle}
+                      </p>
+                    )}
                     <p className="text-xs text-muted-foreground">
                       {formatWeightGrams(
                         (item.product.weightGrams ??

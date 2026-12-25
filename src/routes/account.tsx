@@ -278,11 +278,7 @@ function AccountPage() {
                 {profile.email}
               </span>
               .{" "}
-              <Link
-                to="/shop"
-                search={{ q: "" }}
-                className="text-burgundy hover:underline"
-              >
+              <Link to="/shop" className="text-burgundy hover:underline">
                 Browse the shop
               </Link>
             </p>

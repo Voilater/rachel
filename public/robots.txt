@@ -10,7 +10,7 @@ Disallow: /checkout
 Disallow: /checkout/success
 Disallow: /auth/
 
-Sitemap: /sitemap.xml
+Sitemap: https://rachelparadise.in/sitemap.xml
 # AI / LLM discovery
 # https://llmstxt.org/
 # /llms.txt

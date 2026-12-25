@@ -110,6 +110,7 @@ export function loadConfirmedOrder(): ConfirmedOrder | null {
 }
 
 export function formatIntention(subtitle: string) {
+  if (subtitle.toLowerCase().startsWith("option:")) return subtitle;
   if (subtitle.toLowerCase().startsWith("intention:")) return subtitle;
   if (subtitle.toLowerCase().startsWith("customized:")) {
     return `Intention: ${subtitle.replace(/^customized:\s*/i, "")}`;

@@ -1,23 +1,71 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { useInventory } from "@/lib/inventory-store";
 import { formatPrice } from "@/lib/site-data";
+import { staticInventoryItems } from "@/lib/static-catalog";
+import { isStaticSite } from "@/lib/static-site";
 import { searchShopProducts } from "@/lib/shop-search";
 import { cn } from "@/lib/utils";
+import { listShopProducts } from "@/server/products";
+
+type SearchResult = {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+};
 
 export function HeaderSearch({ className }: { className?: string }) {
   const navigate = useNavigate();
-  const { products } = useInventory();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const results = useMemo(
-    () => searchShopProducts(products, query, 6),
-    [products, query],
-  );
+  useEffect(() => {
+    const searchQuery = query.trim();
+    let cancelled = false;
+    setResults([]);
+    setSearchError(null);
+
+    if (!searchQuery) {
+      setSearchLoading(false);
+      return;
+    }
+
+    if (isStaticSite) {
+      setResults(searchShopProducts(staticInventoryItems, searchQuery, 6));
+      setSearchLoading(false);
+      return;
+    }
+
+    setSearchLoading(true);
+    const timeout = setTimeout(() => {
+      void listShopProducts({
+        data: { page: 1, pageSize: 6, query: searchQuery },
+      })
+        .then((response) => {
+          if (!cancelled) setResults(response.products);
+        })
+        .catch(() => {
+          if (!cancelled)
+            setSearchError(
+              "Search is temporarily unavailable. Please try again.",
+            );
+        })
+        .finally(() => {
+          if (!cancelled) setSearchLoading(false);
+        });
+    }, 200);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [query]);
 
   useEffect(() => {
     const onPointerDown = (event: MouseEvent) => {
@@ -76,8 +124,18 @@ export function HeaderSearch({ className }: { className?: string }) {
           className="absolute right-0 top-full z-50 mt-2 w-[min(100vw-2rem,320px)] rounded-xl border border-border bg-white py-2 shadow-lg"
           role="listbox"
         >
-          {results.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-muted-foreground">No pieces found.</p>
+          {searchLoading ? (
+            <p className="px-4 py-3 text-sm text-muted-foreground">
+              Searching…
+            </p>
+          ) : searchError ? (
+            <p className="px-4 py-3 text-sm text-burgundy" role="alert">
+              {searchError}
+            </p>
+          ) : results.length === 0 ? (
+            <p className="px-4 py-3 text-sm text-muted-foreground">
+              No pieces found.
+            </p>
           ) : (
             results.map((product) => (
               <Link
@@ -95,10 +153,15 @@ export function HeaderSearch({ className }: { className?: string }) {
                   src={product.image}
                   alt=""
                   className="size-10 shrink-0 rounded-lg object-cover"
+                  loading="lazy"
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
-                  <p className="text-xs text-muted-foreground">{formatPrice(product.price)}</p>
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {product.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatPrice(product.price)}
+                  </p>
                 </div>
               </Link>
             ))

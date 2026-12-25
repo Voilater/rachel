@@ -40,6 +40,7 @@ import { Route as CheckoutSuccessRouteImport } from './routes/checkout.success'
 import { Route as ShopIndexRouteImport } from './routes/shop.index'
 import { Route as ShopProductIdRouteImport } from './routes/shop.$productId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiProductImageProductIdRouteImport } from './routes/api.product-image.$productId'
 import { Route as ShopProductIdCustomizeRouteImport } from './routes/shop.$productId.customize'
 
 const IndexRoute = IndexRouteImport.update({
@@ -197,6 +198,12 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiProductImageProductIdRoute =
+  ApiProductImageProductIdRouteImport.update({
+    id: '/api/product-image/$productId',
+    path: '/api/product-image/$productId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ShopProductIdCustomizeRoute = ShopProductIdCustomizeRouteImport.update({
   id: '/customize',
   path: '/customize',
@@ -235,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/shop/': typeof ShopIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/product-image/$productId': typeof ApiProductImageProductIdRoute
   '/shop/$productId/customize': typeof ShopProductIdCustomizeRoute
 }
 export interface FileRoutesByTo {
@@ -267,6 +275,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/shop': typeof ShopIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/product-image/$productId': typeof ApiProductImageProductIdRoute
   '/shop/$productId/customize': typeof ShopProductIdCustomizeRoute
 }
 export interface FileRoutesById {
@@ -302,6 +311,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/shop/': typeof ShopIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/product-image/$productId': typeof ApiProductImageProductIdRoute
   '/shop/$productId/customize': typeof ShopProductIdCustomizeRoute
 }
 export interface FileRouteTypes {
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/shop/'
     | '/api/auth/$'
+    | '/api/product-image/$productId'
     | '/shop/$productId/customize'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/shop'
     | '/api/auth/$'
+    | '/api/product-image/$productId'
     | '/shop/$productId/customize'
   id:
     | '__root__'
@@ -404,6 +416,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/shop/'
     | '/api/auth/$'
+    | '/api/product-image/$productId'
     | '/shop/$productId/customize'
   fileRoutesById: FileRoutesById
 }
@@ -430,6 +443,7 @@ export interface RootRouteChildren {
   AuthLogoutRoute: typeof AuthLogoutRoute
   AuthSignupRoute: typeof AuthSignupRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiProductImageProductIdRoute: typeof ApiProductImageProductIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -651,6 +665,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/product-image/$productId': {
+      id: '/api/product-image/$productId'
+      path: '/api/product-image/$productId'
+      fullPath: '/api/product-image/$productId'
+      preLoaderRoute: typeof ApiProductImageProductIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shop/$productId/customize': {
       id: '/shop/$productId/customize'
       path: '/customize'
@@ -740,6 +761,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthLogoutRoute: AuthLogoutRoute,
   AuthSignupRoute: AuthSignupRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiProductImageProductIdRoute: ApiProductImageProductIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

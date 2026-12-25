@@ -3,6 +3,7 @@ import { Minus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ProductImageField } from "@/components/admin/ProductImageField";
+import { ProductGalleryField } from "@/components/admin/ProductGalleryField";
 import { useInventory, type InventoryItem } from "@/lib/inventory-store";
 import {
   DEFAULT_SHOP_CATEGORIES,
@@ -35,6 +36,7 @@ type FormState = {
   weightGrams: string;
   description: string;
   image: string;
+  images: string[];
 };
 
 const emptyForm: FormState = {
@@ -47,10 +49,13 @@ const emptyForm: FormState = {
   weightGrams: String(DEFAULT_PRODUCT_WEIGHT_GRAMS),
   description: "",
   image: "/images/name-bracelet.png",
+  images: [],
 };
 
 function isKnownCategory(value: string, options: string[]) {
-  return options.some((c) => c.toLowerCase() === value.toLowerCase() && c !== "Custom");
+  return options.some(
+    (c) => c.toLowerCase() === value.toLowerCase() && c !== "Custom",
+  );
 }
 
 function AdminInventoryPage() {
@@ -76,6 +81,7 @@ function AdminInventoryPage() {
   ]);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [imagesUploading, setImagesUploading] = useState(false);
 
   useEffect(() => {
     if (refreshOnEntry.current) void refresh();
@@ -129,6 +135,7 @@ function AdminInventoryPage() {
       weightGrams: String(product.weightGrams),
       description: product.description,
       image: product.image,
+      images: (product.images ?? []).filter((image) => image !== product.image),
     });
     setFormError(null);
     setShowForm(true);
@@ -151,7 +158,12 @@ function AdminInventoryPage() {
     const price = Number(form.price);
     const stock = Number(form.stock);
     const weightGrams = Number(form.weightGrams);
-    if (!form.name.trim() || !Number.isFinite(price) || !Number.isFinite(stock) || !form.image.trim()) {
+    if (
+      !form.name.trim() ||
+      !Number.isFinite(price) ||
+      !Number.isFinite(stock) ||
+      !form.image.trim()
+    ) {
       setFormError("Name, price, stock, and image are required.");
       return;
     }
@@ -172,13 +184,17 @@ function AdminInventoryPage() {
         name: form.name.trim(),
         sku:
           form.sku.trim() ||
-          generateSku(form.name.trim(), products.map((p) => p.sku)),
+          generateSku(
+            form.name.trim(),
+            products.map((p) => p.sku),
+          ),
         category,
         price,
         stock,
         weightGrams,
         description: form.description.trim() || form.name.trim(),
         image: form.image.trim(),
+        images: form.images,
         rating: 4.5,
       };
 
@@ -190,7 +206,9 @@ function AdminInventoryPage() {
       setShowForm(false);
       setEditingId(null);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not save product.");
+      setFormError(
+        err instanceof Error ? err.message : "Could not save product.",
+      );
     } finally {
       setSaving(false);
     }
@@ -200,13 +218,17 @@ function AdminInventoryPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl text-burgundy md:text-3xl">Inventory</h1>
+          <h1 className="font-serif text-2xl text-burgundy md:text-3xl">
+            Inventory
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground md:text-base">
             {products.length} products in catalog
           </p>
           {loading && (
             <p className="mt-1 text-sm text-muted-foreground" role="status">
-              {products.length > 0 ? "Refreshing inventory…" : "Loading inventory…"}
+              {products.length > 0
+                ? "Refreshing inventory…"
+                : "Loading inventory…"}
             </p>
           )}
           {error && (
@@ -257,9 +279,15 @@ function AdminInventoryPage() {
               />
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-foreground">{product.name}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{product.sku}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{product.category}</p>
-                <p className="mt-2 font-semibold text-burgundy">{formatPrice(product.price)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {product.sku}
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {product.category}
+                </p>
+                <p className="mt-2 font-semibold text-burgundy">
+                  {formatPrice(product.price)}
+                </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Weight: {product.weightGrams} g
                 </p>
@@ -347,7 +375,9 @@ function AdminInventoryPage() {
                     <span className="font-medium">{product.name}</span>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-muted-foreground">{product.sku}</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {product.sku}
+                </td>
                 <td className="px-4 py-3">{product.category}</td>
                 <td className="px-4 py-3">{formatPrice(product.price)}</td>
                 <td className="px-4 py-3">{product.weightGrams} g</td>
@@ -413,13 +443,19 @@ function AdminInventoryPage() {
             className="absolute inset-0 bg-black/40"
             onClick={() => setShowForm(false)}
             aria-label="Close"
+            disabled={imagesUploading}
           />
           <div className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <h2 className="font-serif text-xl text-burgundy">
                 {editingId ? "Edit Product" : "Add Product"}
               </h2>
-              <button type="button" onClick={() => setShowForm(false)} aria-label="Close">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                aria-label="Close"
+                disabled={imagesUploading}
+              >
                 <X className="size-5 text-muted-foreground" />
               </button>
             </div>
@@ -433,7 +469,9 @@ function AdminInventoryPage() {
               />
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
-                  <span className="mb-1.5 block font-medium text-foreground">SKU</span>
+                  <span className="mb-1.5 block font-medium text-foreground">
+                    SKU
+                  </span>
                   <input
                     placeholder="Auto or custom code"
                     value={form.sku}
@@ -442,7 +480,9 @@ function AdminInventoryPage() {
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="mb-1.5 block font-medium text-foreground">Category</span>
+                  <span className="mb-1.5 block font-medium text-foreground">
+                    Category
+                  </span>
                   <select
                     value={form.categorySelect}
                     onChange={(e) =>
@@ -450,7 +490,9 @@ function AdminInventoryPage() {
                         ...form,
                         categorySelect: e.target.value,
                         customCategory:
-                          e.target.value === "Custom" ? form.customCategory : "",
+                          e.target.value === "Custom"
+                            ? form.customCategory
+                            : "",
                       })
                     }
                     className="w-full rounded-lg border border-border px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-burgundy/20"
@@ -473,11 +515,14 @@ function AdminInventoryPage() {
                     autoFocus
                     placeholder="e.g. Anklets, Anti tarnish spray"
                     value={form.customCategory}
-                    onChange={(e) => setForm({ ...form, customCategory: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, customCategory: e.target.value })
+                    }
                     className="w-full rounded-lg border border-border px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-burgundy/20"
                   />
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    This name is saved and will appear in the category list next time.
+                    This name is saved and will appear in the category list next
+                    time.
                   </span>
                 </label>
               )}
@@ -529,7 +574,9 @@ function AdminInventoryPage() {
                 placeholder="Description"
                 rows={3}
                 value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, description: e.target.value })
+                }
                 className="w-full resize-none rounded-lg border border-border px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-burgundy/20"
               />
               <div>
@@ -541,16 +588,32 @@ function AdminInventoryPage() {
                   />
                 </div>
               </div>
+              <div>
+                <p className="text-sm font-medium">Additional product images</p>
+                <div className="mt-2">
+                  <ProductGalleryField
+                    images={form.images}
+                    onChange={(images) =>
+                      setForm((current) => ({ ...current, images }))
+                    }
+                    onUploadingChange={setImagesUploading}
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="border-t border-border px-5 py-4">
               <button
                 type="button"
                 onClick={() => void handleSave()}
-                disabled={saving}
+                disabled={saving || imagesUploading}
                 className="w-full rounded-lg bg-burgundy py-3 text-sm font-bold uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-60"
               >
-                {saving ? "Saving…" : editingId ? "Save Changes" : "Create Product"}
+                {saving
+                  ? "Saving…"
+                  : editingId
+                    ? "Save Changes"
+                    : "Create Product"}
               </button>
             </div>
           </div>

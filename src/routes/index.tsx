@@ -6,7 +6,9 @@ import { InstagramReelStrip } from "@/components/InstagramReelStrip";
 import { TestimonialCard } from "@/components/TestimonialCard";
 import { ProductCard } from "@/components/ProductCard";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { useInventory } from "@/lib/inventory-store";
+import { emptyShopFilters } from "@/lib/shop-filters";
+import { toInventoryItem } from "@/lib/inventory-store";
+import { staticInventoryItems } from "@/lib/static-catalog";
 import { getStaticReelViews } from "@/lib/static-reel-views";
 import { isStaticSite } from "@/lib/static-site";
 import {
@@ -16,6 +18,7 @@ import {
   type Product,
 } from "@/lib/site-data";
 import { fetchInstagramReelViews } from "@/server/instagram";
+import { listShopProducts } from "@/server/products";
 import { aeoAnswers, buildPageHead, faqJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 
@@ -76,9 +79,76 @@ export const Route = createFileRoute("/")({
       ],
     }),
   loader: async () => {
-    if (isStaticSite) return getStaticReelViews();
-    // Don't block first paint — views hydrate after mount.
-    return {} as Record<string, number>;
+    if (isStaticSite) {
+      const featured = staticInventoryItems.filter(
+        (product) => product.featured,
+      );
+      const trendingProducts = (
+        featured.length ? featured : staticInventoryItems
+      ).slice(0, 4);
+      return {
+        reelViews: getStaticReelViews(),
+        trendingProducts,
+        recommendedProducts: staticInventoryItems
+          .filter(
+            (product) =>
+              !trendingProducts.some((trending) => trending.id === product.id),
+          )
+          .slice(0, 4),
+        beadProducts: staticInventoryItems
+          .filter((product) => BEAD_CATEGORIES.has(product.category))
+          .slice(0, 4),
+        productError: null,
+      };
+    }
+
+    try {
+      const [featuredResult, beadResult] = await Promise.all([
+        listShopProducts({
+          data: { page: 1, pageSize: 4, featuredOnly: true },
+        }),
+        listShopProducts({
+          data: {
+            page: 1,
+            pageSize: 4,
+            filters: {
+              ...emptyShopFilters,
+              categories: ["Beads", "Fancy beads", "Raw materials"],
+            },
+          },
+        }),
+      ]);
+      const isFeaturedAvailable = featuredResult.products.length > 0;
+      const [trendingResult, recommendedResult] = await Promise.all([
+        isFeaturedAvailable
+          ? Promise.resolve(featuredResult)
+          : listShopProducts({
+              data: { page: 1, pageSize: 4, featuredOnly: false },
+            }),
+        listShopProducts({
+          data: {
+            page: isFeaturedAvailable ? 1 : 2,
+            pageSize: 4,
+            featuredOnly: false,
+          },
+        }),
+      ]);
+      return {
+        reelViews: {},
+        trendingProducts: trendingResult.products.map(toInventoryItem),
+        recommendedProducts: recommendedResult.products.map(toInventoryItem),
+        beadProducts: beadResult.products.map(toInventoryItem),
+        productError: null,
+      };
+    } catch {
+      return {
+        reelViews: {},
+        trendingProducts: [],
+        recommendedProducts: [],
+        beadProducts: [],
+        productError: "We couldn't load products right now.",
+      };
+    }
   },
   component: HomePage,
 });
@@ -104,43 +174,43 @@ function toCardProduct(item: {
 }
 
 function HomePage() {
-  const initialViews = Route.useLoaderData();
+  const {
+    reelViews: initialViews,
+    trendingProducts,
+    recommendedProducts,
+    beadProducts,
+    productError,
+  } = Route.useLoaderData();
   const [reelViews, setReelViews] = useState(initialViews);
-  const { products, loading, ready } = useInventory();
-
-  const trending = useMemo(() => {
-    const featured = products.filter((p) => p.featured);
-    const source = featured.length > 0 ? featured : products;
-    return source.slice(0, 4).map(toCardProduct);
-  }, [products]);
-
-  const recommended = useMemo(() => {
-    const rest = products.filter((p) => !trending.some((t) => t.id === p.id));
-    const source = rest.length > 0 ? rest : products;
-    return source.slice(0, 4).map(toCardProduct);
-  }, [products, trending]);
+  const trending = useMemo(
+    () => trendingProducts.map(toCardProduct),
+    [trendingProducts],
+  );
+  const recommended = useMemo(
+    () => recommendedProducts.map(toCardProduct),
+    [recommendedProducts],
+  );
 
   const beadPalette = useMemo((): BeadStrand[] => {
-    return products
-      .filter((p) => BEAD_CATEGORIES.has(p.category))
-      .slice(0, 4)
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        price: p.price,
-        unit: (p.cartSubtitle?.includes("pc") ? "pc" : "strand") as BeadStrand["unit"],
-        image: p.image,
-      }));
-  }, [products]);
+    return beadProducts.map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      unit: (p.cartSubtitle?.includes("pc")
+        ? "pc"
+        : "strand") as BeadStrand["unit"],
+      image: p.image,
+    }));
+  }, [beadProducts]);
 
   const paletteCards = useMemo(() => {
     if (beadPalette.length > 0) return null;
     const used = new Set(trending.map((p) => p.id));
-    return products
-      .filter((p) => !used.has(p.id))
+    return [...trendingProducts, ...recommendedProducts]
+      .filter((product) => !used.has(product.id))
       .slice(0, 4)
       .map(toCardProduct);
-  }, [beadPalette, products, trending]);
+  }, [beadPalette, recommendedProducts, trending, trendingProducts]);
 
   useEffect(() => {
     if (isStaticSite) return;
@@ -154,8 +224,6 @@ function HomePage() {
       cancelled = true;
     };
   }, []);
-
-  const showProductLoading = !ready || (loading && products.length === 0);
 
   return (
     <PageLayout>
@@ -182,7 +250,6 @@ function HomePage() {
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
                 to="/shop"
-                search={{ q: "" }}
                 className="inline-flex items-center justify-center bg-burgundy px-8 py-3.5 text-xs font-bold uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90"
               >
                 Shop Now
@@ -207,7 +274,6 @@ function HomePage() {
                 <Link
                   key={item.id}
                   to="/shop"
-                  search={{ q: "" }}
                   className={`absolute overflow-hidden rounded-sm bg-white/50 shadow-[0_18px_40px_rgba(90,20,50,0.16)] ring-1 ring-white/80 transition-transform duration-500 hover:-translate-y-1 hover:rotate-0 ${placements[index]}`}
                   style={{ animationDelay: `${150 + index * 140}ms` }}
                 >
@@ -230,8 +296,10 @@ function HomePage() {
           <h2 className="text-center font-serif text-3xl text-burgundy md:text-4xl lg:text-5xl">
             Trending Now
           </h2>
-          {showProductLoading ? (
-            <p className="mt-12 text-center text-sm text-muted-foreground">Loading pieces…</p>
+          {productError ? (
+            <p className="mt-12 text-center text-sm text-burgundy" role="alert">
+              {productError}
+            </p>
           ) : trending.length === 0 ? (
             <p className="mt-12 text-center text-sm text-muted-foreground">
               New pieces will appear here once added in Admin Inventory.
@@ -255,8 +323,8 @@ function HomePage() {
             The Artist&apos;s Palette: Premium Beads
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground md:text-base">
-            Sourced from around the world, our beads are the foundation of your unique creation.
-            Choose by stone, color, or energy.
+            Sourced from around the world, our beads are the foundation of your
+            unique creation. Choose by stone, color, or energy.
           </p>
           {beadPalette.length > 0 ? (
             <div className="mt-12 grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -280,7 +348,6 @@ function HomePage() {
           <div className="mt-12 flex justify-center">
             <Link
               to="/shop"
-              search={{ q: "" }}
               className="inline-flex min-w-[280px] items-center justify-center bg-burgundy px-10 py-4 text-xs font-bold uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90 md:min-w-[360px]"
             >
               Explore Full Bead Inventory
@@ -322,7 +389,9 @@ function HomePage() {
           <div className="mt-10 space-y-6">
             {homeFaqs.map((faq) => (
               <div key={faq.question}>
-                <h3 className="font-serif text-xl text-burgundy">{faq.question}</h3>
+                <h3 className="font-serif text-xl text-burgundy">
+                  {faq.question}
+                </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
                   {faq.answer}
                 </p>
@@ -350,22 +419,29 @@ function HomePage() {
               Beyond Jewelry: A Celebration of Your Story
             </h2>
             <p className="mt-6 leading-relaxed text-muted-foreground">
-              At {siteConfig.brandName}, we believe that the most precious jewelry is the one you
-              helped create. Every bead is a choice, every knot is a promise. Our artisans combine
-              traditional techniques with your unique vision to create heirlooms that are as
+              At {siteConfig.brandName}, we believe that the most precious
+              jewelry is the one you helped create. Every bead is a choice,
+              every knot is a promise. Our artisans combine traditional
+              techniques with your unique vision to create heirlooms that are as
               meaningful as they are beautiful.
             </p>
             <div className="mt-8 grid gap-8 sm:grid-cols-2">
               <div>
-                <h3 className="font-serif text-xl text-burgundy">Ethically Sourced</h3>
+                <h3 className="font-serif text-xl text-burgundy">
+                  Ethically Sourced
+                </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Every stone and metal is traced from mine to market with integrity.
+                  Every stone and metal is traced from mine to market with
+                  integrity.
                 </p>
               </div>
               <div>
-                <h3 className="font-serif text-xl text-burgundy">Handcrafted</h3>
+                <h3 className="font-serif text-xl text-burgundy">
+                  Handcrafted
+                </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  No mass production. Each piece is assembled by hand in our studio.
+                  No mass production. Each piece is assembled by hand in our
+                  studio.
                 </p>
               </div>
             </div>
@@ -406,14 +482,13 @@ function HomePage() {
             Join the Journal
           </h2>
           <p className="mt-5 font-serif text-lg leading-relaxed text-burgundy/80">
-            Receive curated inspirations, early access to new collections, and stories from our
-            studio.
+            Receive curated inspirations, early access to new collections, and
+            stories from our studio.
           </p>
-          <form
-            className="mt-10"
-            onSubmit={(e) => e.preventDefault()}
-          >
-            <label htmlFor="journal-email" className="sr-only">Email address</label>
+          <form className="mt-10" onSubmit={(e) => e.preventDefault()}>
+            <label htmlFor="journal-email" className="sr-only">
+              Email address
+            </label>
             <input
               id="journal-email"
               type="email"

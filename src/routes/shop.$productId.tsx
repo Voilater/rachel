@@ -7,34 +7,97 @@ import { TestimonialCard } from "@/components/TestimonialCard";
 import { JsonLd } from "@/components/JsonLd";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { useCart } from "@/lib/cart";
-import { toInventoryItem, useInventory } from "@/lib/inventory-store";
+import { toInventoryItem, type InventoryItem } from "@/lib/inventory-store";
 import { formatWeightGrams } from "@/lib/order-totals";
 import { isTestOnlyProduct } from "@/lib/shop-filters";
+import { breadcrumbJsonLd, buildPageHead, productJsonLd } from "@/lib/seo";
 import {
-  breadcrumbJsonLd,
-  buildPageHead,
-  productJsonLd,
-} from "@/lib/seo";
-import { formatPrice, siteConfig, testimonials, type Product } from "@/lib/site-data";
+  formatPrice,
+  siteConfig,
+  testimonials,
+  type Product,
+} from "@/lib/site-data";
 import { cn } from "@/lib/utils";
-import { getProductById } from "@/server/products";
+import { getProductById, listShopProducts } from "@/server/products";
 import { isStaticSite } from "@/lib/static-site";
 import { staticInventoryItems } from "@/lib/static-catalog";
 
-const JOURNAL_IMAGE =
-  "/images/name-bracelet.png";
+const JOURNAL_IMAGE = "/images/name-bracelet.png";
+const CHARM_COLOR_OPTIONS = [
+  { id: "pink", hex: "#ec4899", label: "Pink" },
+  { id: "yellow", hex: "#facc15", label: "Yellow" },
+  { id: "white", hex: "#ffffff", label: "White" },
+  { id: "red", hex: "#dc2626", label: "Red" },
+  { id: "violet", hex: "#8b5cf6", label: "Violet" },
+];
+
+function toRelatedProduct(item: InventoryItem): Product {
+  return {
+    id: item.id,
+    name: item.name,
+    price: item.price,
+    description: item.description,
+    image: item.image,
+    featured: item.featured,
+    limitedEdition: item.badge?.toLowerCase().includes("limited") ?? false,
+  };
+}
 
 export const Route = createFileRoute("/shop/$productId")({
   loader: async ({ params }) => {
     if (isStaticSite) {
-      const product = staticInventoryItems.find((p) => p.id === params.productId) ?? null;
-      return { product };
+      const product =
+        staticInventoryItems.find((p) => p.id === params.productId) ?? null;
+      return {
+        product,
+        related: staticInventoryItems
+          .filter(
+            (item) => item.id !== params.productId && !isTestOnlyProduct(item),
+          )
+          .slice(0, 4)
+          .map(toRelatedProduct),
+        error: false,
+        relatedError: false,
+      };
+    }
+    let row: Awaited<ReturnType<typeof getProductById>>;
+    try {
+      row = await getProductById({ data: { id: params.productId } });
+    } catch {
+      return {
+        product: null,
+        related: [],
+        error: true,
+        relatedError: false,
+      };
+    }
+    if (!row) {
+      return {
+        product: null,
+        related: [],
+        error: false,
+        relatedError: false,
+      };
     }
     try {
-      const row = await getProductById({ data: { id: params.productId } });
-      return { product: row ? toInventoryItem(row) : null };
+      const related = await listShopProducts({
+        data: { page: 1, pageSize: 4, excludeProductId: params.productId },
+      });
+      return {
+        product: toInventoryItem(row),
+        related: related.products.map((item) =>
+          toRelatedProduct(toInventoryItem(item)),
+        ),
+        error: false,
+        relatedError: false,
+      };
     } catch {
-      return { product: null };
+      return {
+        product: toInventoryItem(row),
+        related: [],
+        error: false,
+        relatedError: true,
+      };
     }
   },
   head: ({ loaderData, params }) => {
@@ -65,49 +128,32 @@ export const Route = createFileRoute("/shop/$productId")({
 });
 
 function ProductDetailPage() {
-  const { productId } = Route.useParams();
   const loaderData = Route.useLoaderData();
   const { addItem } = useCart();
-  const { getProduct, products, ready, loading, error } = useInventory();
-  const foundProduct = getProduct(productId) ?? loaderData.product ?? undefined;
-  const product = isTestOnlyProduct(foundProduct ?? {}) ? undefined : foundProduct;
-  const related: Product[] = products
-    .filter((p) => p.id !== productId && !isTestOnlyProduct(p))
-    .slice(0, 4)
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      price: p.price,
-      description: p.description,
-      image: p.image,
-      featured: p.featured,
-      limitedEdition: p.badge?.toLowerCase().includes("limited") ?? false,
-    }));
+  const foundProduct = loaderData.product ?? undefined;
+  const product = isTestOnlyProduct(foundProduct ?? {})
+    ? undefined
+    : foundProduct;
+  const productOptions = CHARM_COLOR_OPTIONS;
+  const related: Product[] = loaderData.related;
   const [activeImage, setActiveImage] = useState(0);
-  const [selectedColor, setSelectedColor] = useState("default");
-  const [selectedSize, setSelectedSize] = useState("Medium (7.0\")");
+  const [selectedColor, setSelectedColor] = useState(CHARM_COLOR_OPTIONS[0].id);
+  const [selectedSize, setSelectedSize] = useState('Medium (7.0")');
   const [quantity, setQuantity] = useState(1);
+  const selectedOption = productOptions.find(
+    (option) => option.id === selectedColor,
+  );
 
   useEffect(() => {
     if (!product) return;
-    setSelectedColor(product.colors?.[0]?.id ?? "default");
-    setSelectedSize(product.sizes?.[1] ?? product.sizes?.[0] ?? "Medium (7.0\")");
+    setSelectedColor(CHARM_COLOR_OPTIONS[0].id);
+    setSelectedSize(
+      product.sizes?.[1] ?? product.sizes?.[0] ?? 'Medium (7.0")',
+    );
     setActiveImage(0);
   }, [product]);
 
-  const waitingForProduct = (loading || !ready) && !product && !loaderData.product;
-
-  if (waitingForProduct) {
-    return (
-      <PageLayout>
-        <div className="mx-auto max-w-7xl px-4 py-20 text-center text-muted-foreground md:px-8">
-          Loading piece…
-        </div>
-      </PageLayout>
-    );
-  }
-
-  if (error && !product) {
+  if (loaderData.error) {
     return (
       <PageLayout>
         <div className="mx-auto max-w-7xl px-4 py-20 text-center md:px-8">
@@ -129,7 +175,9 @@ function ProductDetailPage() {
     throw notFound();
   }
 
-  const images = product.images ?? [product.image];
+  const images = [
+    ...new Set([product.image, ...(product.images ?? [])].filter(Boolean)),
+  ];
 
   return (
     <PageLayout>
@@ -156,7 +204,9 @@ function ProductDetailPage() {
       />
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-12">
         <p className="text-sm text-muted-foreground">
-          <Link to="/shop" className="hover:text-burgundy">Shop</Link>
+          <Link to="/shop" className="hover:text-burgundy">
+            Shop
+          </Link>
           <span className="mx-2">/</span>
           <span className="text-foreground">{product.name}</span>
         </p>
@@ -179,10 +229,16 @@ function ProductDetailPage() {
                   onClick={() => setActiveImage(index)}
                   className={cn(
                     "overflow-hidden rounded-xl border-2 bg-image-tint transition-colors",
-                    activeImage === index ? "border-burgundy" : "border-transparent",
+                    activeImage === index
+                      ? "border-burgundy"
+                      : "border-transparent",
                   )}
                 >
-                  <img src={src} alt="" className="aspect-square w-full object-cover" />
+                  <img
+                    src={src}
+                    alt=""
+                    className="aspect-square w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -196,12 +252,19 @@ function ProductDetailPage() {
             <div className="mt-3 flex items-center gap-2 text-sm">
               <div className="flex gap-0.5">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="size-4 fill-burgundy text-burgundy" />
+                  <Star
+                    key={i}
+                    className="size-4 fill-burgundy text-burgundy"
+                  />
                 ))}
               </div>
-              <span className="font-medium text-foreground">{product.rating}/5</span>
+              <span className="font-medium text-foreground">
+                {product.rating}/5
+              </span>
               {product.reviewCount && (
-                <span className="text-muted-foreground">({product.reviewCount} reviews)</span>
+                <span className="text-muted-foreground">
+                  ({product.reviewCount} reviews)
+                </span>
               )}
             </div>
             <p className="mt-5 font-serif text-3xl font-semibold text-burgundy">
@@ -222,24 +285,44 @@ function ProductDetailPage() {
               {product.longDescription ?? product.description}
             </p>
 
-            {product.colors && product.colors.length > 0 && (
+            {productOptions.length > 0 && (
               <div className="mt-8">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
-                  Bead Color
-                </p>
-                <div className="mt-3 flex gap-3">
-                  {product.colors.map((color) => (
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                    Choose an option
+                  </p>
+                  <span className="rounded-full border border-burgundy/20 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-burgundy">
+                    Options
+                  </span>
+                </div>
+                <div
+                  className="mt-4 flex flex-wrap gap-3"
+                  role="group"
+                  aria-label="Product options"
+                >
+                  {productOptions.map((option) => (
                     <button
-                      key={color.id}
+                      key={option.id}
                       type="button"
-                      aria-label={color.label}
-                      onClick={() => setSelectedColor(color.id)}
+                      aria-pressed={selectedColor === option.id}
+                      onClick={() => setSelectedColor(option.id)}
                       className={cn(
-                        "size-9 rounded-full border-2 transition-transform hover:scale-105",
-                        selectedColor === color.id ? "border-foreground" : "border-transparent",
+                        "inline-flex min-w-24 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium transition-colors",
+                        selectedColor === option.id
+                          ? "border-burgundy bg-blush-card text-burgundy ring-1 ring-burgundy"
+                          : "border-border bg-white text-foreground hover:border-burgundy/50",
                       )}
-                      style={{ backgroundColor: color.hex }}
-                    />
+                    >
+                      <span
+                        className={cn(
+                          "size-3.5 rounded-full border border-black/15",
+                          option.id === "white" && "border-border",
+                        )}
+                        style={{ backgroundColor: option.hex }}
+                        aria-hidden="true"
+                      />
+                      {option.label}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -257,7 +340,9 @@ function ProductDetailPage() {
                     className="w-full appearance-none rounded-xl border border-border bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-burgundy/20"
                   >
                     {product.sizes.map((size) => (
-                      <option key={size} value={size}>{size}</option>
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
                     ))}
                   </select>
                   <ChevronDown className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -278,7 +363,9 @@ function ProductDetailPage() {
                 >
                   <Minus className="size-4" />
                 </button>
-                <span className="min-w-[2rem] text-center text-sm font-medium">{quantity}</span>
+                <span className="min-w-[2rem] text-center text-sm font-medium">
+                  {quantity}
+                </span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => q + 1)}
@@ -297,6 +384,9 @@ function ProductDetailPage() {
                   size: selectedSize,
                   colorId: selectedColor,
                   quantity,
+                  ...(selectedOption
+                    ? { subtitle: `Option: ${selectedOption.label}` }
+                    : {}),
                 })
               }
               className="w-full rounded-xl bg-burgundy py-4 text-xs font-bold uppercase tracking-[0.2em] text-white transition-opacity hover:opacity-90"
@@ -317,10 +407,17 @@ function ProductDetailPage() {
       {/* You May Also Love */}
       <section className="bg-white py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
-          <h2 className="font-serif text-3xl text-foreground md:text-4xl">You May Also Love</h2>
+          <h2 className="font-serif text-3xl text-foreground md:text-4xl">
+            You May Also Love
+          </h2>
           <p className="mt-2 text-muted-foreground">
             Complete your look with matching handcrafted pieces.
           </p>
+          {loaderData.relatedError && (
+            <p className="mt-4 text-sm text-burgundy" role="alert">
+              Recommendations couldn&apos;t be loaded right now.
+            </p>
+          )}
           <div className="mt-10 grid auto-rows-fr items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((p, i) => (
               <div key={p.id} className="h-full">
@@ -347,16 +444,24 @@ function ProductDetailPage() {
 
       {/* Connect Us / Journal */}
       <section className="relative overflow-hidden">
-        <img src={JOURNAL_IMAGE} alt="" className="absolute inset-0 size-full object-cover" />
+        <img
+          src={JOURNAL_IMAGE}
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+        />
         <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px]" />
         <div className="relative mx-auto max-w-2xl px-4 py-20 text-center md:px-8 md:py-28">
-          <h2 className="font-serif text-3xl text-burgundy md:text-4xl">Connect Us</h2>
+          <h2 className="font-serif text-3xl text-burgundy md:text-4xl">
+            Connect Us
+          </h2>
           <p className="mt-5 font-serif text-lg leading-relaxed text-burgundy/80">
-            Receive curated inspirations, early access to new collections, and stories from our
-            studio.
+            Receive curated inspirations, early access to new collections, and
+            stories from our studio.
           </p>
           <form className="mt-10" onSubmit={(e) => e.preventDefault()}>
-            <label htmlFor="pdp-email" className="sr-only">Email</label>
+            <label htmlFor="pdp-email" className="sr-only">
+              Email
+            </label>
             <input
               id="pdp-email"
               type="email"

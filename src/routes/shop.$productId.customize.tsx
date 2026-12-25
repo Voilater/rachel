@@ -2,37 +2,55 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
 import { CustomizeForm } from "@/components/CustomizeForm";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { useInventory } from "@/lib/inventory-store";
+import { toInventoryItem } from "@/lib/inventory-store";
+import { staticInventoryItems } from "@/lib/static-catalog";
+import { isStaticSite } from "@/lib/static-site";
 import { siteConfig } from "@/lib/site-data";
+import { buildPageHead } from "@/lib/seo";
+import { getProductById } from "@/server/products";
 
 export const Route = createFileRoute("/shop/$productId/customize")({
-  head: () => ({
-    meta: [{ title: `Customize Product — ${siteConfig.name}` }],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "Customize This Piece",
+      description: `Personalize a handcrafted jewelry piece from ${siteConfig.brandName}.`,
+      path: "/shop",
+      noIndex: true,
+    }),
+  loader: async ({ params }) => {
+    if (isStaticSite) {
+      return {
+        product:
+          staticInventoryItems.find((item) => item.id === params.productId) ??
+          null,
+        error: false,
+      };
+    }
+
+    try {
+      const product = await getProductById({ data: { id: params.productId } });
+      return {
+        product: product ? toInventoryItem(product) : null,
+        error: false,
+      };
+    } catch {
+      return { product: null, error: true };
+    }
+  },
   component: ProductCustomizePage,
 });
 
 function ProductCustomizePage() {
   const { productId } = Route.useParams();
-  const { getProduct, ready, loading, error } = useInventory();
-  const product = getProduct(productId);
-
-  if (!ready || loading) {
-    return (
-      <PageLayout>
-        <div className="mx-auto max-w-3xl px-4 py-20 text-center text-muted-foreground md:px-8">
-          Loading…
-        </div>
-      </PageLayout>
-    );
-  }
+  const { product, error } = Route.useLoaderData();
 
   if (error) {
     return (
       <PageLayout>
         <div className="mx-auto max-w-3xl px-4 py-20 text-center md:px-8">
           <p className="text-burgundy">
-            We couldn&apos;t load this customization right now. Please try again.
+            We couldn&apos;t load this customization right now. Please try
+            again.
           </p>
           <Link
             to="/shop"
@@ -53,7 +71,9 @@ function ProductCustomizePage() {
     <PageLayout>
       <div className="mx-auto max-w-3xl px-4 py-12 md:px-8 md:py-16">
         <p className="text-sm text-muted-foreground">
-          <Link to="/shop" className="hover:text-burgundy">Shop</Link>
+          <Link to="/shop" className="hover:text-burgundy">
+            Shop
+          </Link>
           <span className="mx-2">/</span>
           <Link
             to="/shop/$productId"
@@ -71,7 +91,8 @@ function ProductCustomizePage() {
             Customize Your {product.name}
           </h1>
           <p className="mt-5 text-sm leading-relaxed text-muted-foreground md:text-base">
-            Personalize this piece with bead colors, charms, initials, and sizing.
+            Personalize this piece with bead colors, charms, initials, and
+            sizing.
           </p>
         </header>
 

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { absoluteUrl, getSiteUrl } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 import { query } from "@/server/db";
 
 const STATIC_PATHS = [
@@ -69,7 +69,6 @@ ${urls
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
             "Cache-Control": "public, max-age=3600",
-            "X-Robots-Tag": `Sitemap: ${getSiteUrl()}/sitemap.xml`,
           },
         });
       },

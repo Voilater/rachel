@@ -3,16 +3,31 @@ import { useMemo } from "react";
 
 import { ProductCard } from "@/components/ProductCard";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { useInventory } from "@/lib/inventory-store";
+import { toInventoryItem } from "@/lib/inventory-store";
+import { staticInventoryItems } from "@/lib/static-catalog";
+import { isStaticSite } from "@/lib/static-site";
 import { siteConfig, type Product } from "@/lib/site-data";
+import { buildPageHead } from "@/lib/seo";
+import { listShopProducts } from "@/server/products";
 
 export const Route = createFileRoute("/overview")({
-  head: () => ({ meta: [{ title: `Overview — ${siteConfig.name}` }] }),
+  head: () =>
+    buildPageHead({
+      title: "Collection Overview",
+      description:
+        "Explore Rachel Paradise signature necklaces, bracelets, and bead collections, handcrafted to elevate everyday style.",
+      path: "/overview",
+    }),
+  loader: async () => {
+    if (isStaticSite) return staticInventoryItems.slice(0, 12);
+    const result = await listShopProducts({ data: { page: 1, pageSize: 12 } });
+    return result.products.map(toInventoryItem);
+  },
   component: OverviewPage,
 });
 
 function OverviewPage() {
-  const { products, loading, ready } = useInventory();
+  const products = Route.useLoaderData();
 
   const collection = useMemo((): Product[] => {
     return products.slice(0, 12).map((p) => ({
@@ -33,12 +48,10 @@ function OverviewPage() {
           Collection Overview
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-center text-muted-foreground">
-          Explore our signature necklaces, bracelets, and bead collections — each designed to
-          elevate everyday elegance.
+          Explore our signature necklaces, bracelets, and bead collections —
+          each designed to elevate everyday elegance.
         </p>
-        {!ready || (loading && collection.length === 0) ? (
-          <p className="mt-14 text-center text-sm text-muted-foreground">Loading collection…</p>
-        ) : collection.length === 0 ? (
+        {collection.length === 0 ? (
           <p className="mt-14 text-center text-sm text-muted-foreground">
             No products yet — add pieces in Admin Inventory.
           </p>

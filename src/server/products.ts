@@ -5,8 +5,28 @@ import {
   DEFAULT_PRODUCT_WEIGHT_GRAMS,
   MAX_PRODUCT_WEIGHT_GRAMS,
 } from "@/lib/order-totals";
+import {
+  emptyShopFilters,
+  filterShopProducts,
+  isTestOnlyProduct,
+  type ShopFilterState,
+} from "@/lib/shop-filters";
+import { searchShopProducts } from "@/lib/shop-search";
 import { normalizeShopCategory } from "@/lib/shop-categories";
 import { execute, query, queryOne } from "@/server/db";
+
+export type ShopSortOption =
+  "Featured" | "Price: Low to High" | "Price: High to Low" | "Newest";
+
+type ShopProductsRequest = {
+  page: number;
+  pageSize: number;
+  query?: string;
+  filters?: ShopFilterState;
+  sortBy?: ShopSortOption;
+  excludeProductId?: string;
+  featuredOnly?: boolean;
+};
 
 export interface ProductRow {
   id: string;
@@ -24,6 +44,8 @@ export interface ProductRow {
   cart_subtitle: string | null;
   weight_grams: number;
   extra_json: string | Record<string, unknown> | null;
+  image_is_data_url?: boolean | number;
+  image_version?: number | string;
 }
 
 export interface DbProduct {
@@ -105,6 +127,7 @@ type ProductInput = {
   stock: number;
   description: string;
   image: string;
+  images?: string[];
   rating?: number;
   badge?: string;
   featured?: boolean;
@@ -123,15 +146,171 @@ function validateProductWeight(weightGrams: number) {
   }
 }
 
-export const listProducts = createServerFn({ method: "GET" }).handler(async () => {
-  const rows = await query<ProductRow>("SELECT * FROM products ORDER BY created_at DESC");
-  return rows.map(mapProductRow);
-});
+function validateProductImages(images: string[] | undefined) {
+  if (images === undefined) return;
+  if (
+    !Array.isArray(images) ||
+    images.length > 5 ||
+    images.some(
+      (image) =>
+        typeof image !== "string" ||
+        image.length > 900_000 ||
+        !/^data:image\/(?:jpeg|png|webp);base64,/i.test(image),
+    )
+  ) {
+    throw new Error("Upload up to 5 valid product gallery images.");
+  }
+}
+
+export const listProducts = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const rows = await query<ProductRow>(
+      "SELECT * FROM products ORDER BY created_at DESC",
+    );
+    return rows.map(mapProductRow);
+  },
+);
+
+export const getInventorySummary = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const totals = await queryOne<{
+      productCount: number;
+      totalStock: number;
+      inventoryValue: number;
+    }>(
+      `SELECT
+      COUNT(*) AS productCount,
+      COALESCE(SUM(stock), 0) AS totalStock,
+      COALESCE(SUM(price * stock), 0) AS inventoryValue
+    FROM products`,
+    );
+    const lowStockProducts = await query<{
+      id: string;
+      name: string;
+      stock: number;
+    }>(
+      "SELECT id, name, stock FROM products WHERE stock > 0 AND stock <= 5 ORDER BY stock, name LIMIT 5",
+    );
+    const outOfStockProducts = await query<{
+      id: string;
+      name: string;
+      stock: number;
+    }>(
+      "SELECT id, name, stock FROM products WHERE stock = 0 ORDER BY name LIMIT 5",
+    );
+
+    return {
+      productCount: Number(totals?.productCount ?? 0),
+      totalStock: Number(totals?.totalStock ?? 0),
+      inventoryValue: Number(totals?.inventoryValue ?? 0),
+      lowStockProducts,
+      outOfStockProducts,
+    };
+  },
+);
+
+export const listShopProducts = createServerFn({ method: "GET" })
+  .validator((data: ShopProductsRequest) => {
+    if (
+      !Number.isSafeInteger(data.page) ||
+      data.page < 1 ||
+      !Number.isSafeInteger(data.pageSize) ||
+      data.pageSize < 1 ||
+      data.pageSize > 24
+    ) {
+      throw new Error("Invalid product page request.");
+    }
+    return data;
+  })
+  .handler(async ({ data }) => {
+    const rows = await query<ProductRow>(
+      `SELECT
+        id, name, sku, category, price, stock, description,
+        CASE WHEN image LIKE 'data:image/%' THEN '' ELSE image END AS image,
+        image LIKE 'data:image/%' AS image_is_data_url,
+        UNIX_TIMESTAMP(updated_at) AS image_version,
+        rating,
+        badge, featured, cart_price, cart_subtitle, weight_grams,
+        JSON_REMOVE(extra_json, '$.images') AS extra_json
+      FROM products
+      ORDER BY created_at DESC`,
+    );
+    let products = rows
+      .map((row) => ({
+        ...mapProductRow(row),
+        imageIsDataUrl: Boolean(row.image_is_data_url),
+        imageVersion: row.image_version,
+      }))
+      .filter((product) => !isTestOnlyProduct(product));
+    const categories = [
+      ...new Set(products.map((product) => product.category)),
+    ];
+
+    if (data.excludeProductId) {
+      products = products.filter(
+        (product) => product.id !== data.excludeProductId,
+      );
+    }
+    if (data.featuredOnly !== undefined) {
+      products = products.filter(
+        (product) => product.featured === data.featuredOnly,
+      );
+    }
+    const filteredIds = new Set(
+      filterShopProducts(products, data.filters ?? emptyShopFilters).map(
+        (product) => product.id,
+      ),
+    );
+    products = products.filter((product) => filteredIds.has(product.id));
+
+    const searchQuery = data.query?.trim() ?? "";
+    if (searchQuery) {
+      const matchingIds = new Set(
+        searchShopProducts(products, searchQuery, products.length).map(
+          (product) => product.id,
+        ),
+      );
+      products = products.filter((product) => matchingIds.has(product.id));
+    }
+
+    switch (data.sortBy ?? "Featured") {
+      case "Price: Low to High":
+        products.sort((a, b) => a.price - b.price);
+        break;
+      case "Price: High to Low":
+        products.sort((a, b) => b.price - a.price);
+        break;
+      case "Newest":
+        products.sort((a, b) => (b.badge ? -1 : 1) - (a.badge ? -1 : 1));
+        break;
+      default:
+        products.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+    }
+
+    const total = products.length;
+    const start = (data.page - 1) * data.pageSize;
+    const pageProducts = products.slice(start, start + data.pageSize);
+    return {
+      products: pageProducts.map(
+        ({ imageIsDataUrl, imageVersion, ...product }) => ({
+          ...product,
+          image: imageIsDataUrl
+            ? `/api/product-image/${encodeURIComponent(product.id)}?v=${encodeURIComponent(String(imageVersion ?? 0))}`
+            : product.image,
+        }),
+      ),
+      total,
+      categories,
+    };
+  });
 
 export const getProductById = createServerFn({ method: "GET" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    const row = await queryOne<ProductRow>("SELECT * FROM products WHERE id = ?", [data.id]);
+    const row = await queryOne<ProductRow>(
+      "SELECT * FROM products WHERE id = ?",
+      [data.id],
+    );
     return row ? mapProductRow(row) : null;
   });
 
@@ -139,8 +318,11 @@ export const createProduct = createServerFn({ method: "POST" })
   .validator((data: ProductInput) => data)
   .handler(async ({ data }) => {
     validateProductWeight(data.weightGrams);
+    validateProductImages(data.images);
     const id = data.id ?? slugify(data.name);
-    const extra = JSON.stringify({});
+    const extra = JSON.stringify(
+      data.images?.length ? { images: data.images } : {},
+    );
 
     await execute(
       `INSERT INTO products (
@@ -166,7 +348,10 @@ export const createProduct = createServerFn({ method: "POST" })
       ],
     );
 
-    const row = await queryOne<ProductRow>("SELECT * FROM products WHERE id = ?", [id]);
+    const row = await queryOne<ProductRow>(
+      "SELECT * FROM products WHERE id = ?",
+      [id],
+    );
     if (!row) throw new Error("Failed to create product.");
     return mapProductRow(row);
   });
@@ -174,17 +359,26 @@ export const createProduct = createServerFn({ method: "POST" })
 export const updateProductById = createServerFn({ method: "POST" })
   .validator((data: { id: string; patch: Partial<ProductInput> }) => data)
   .handler(async ({ data }) => {
-    const existing = await queryOne<ProductRow>("SELECT * FROM products WHERE id = ?", [data.id]);
+    const existing = await queryOne<ProductRow>(
+      "SELECT * FROM products WHERE id = ?",
+      [data.id],
+    );
     if (!existing) throw new Error("Product not found.");
 
     const patch = data.patch;
     const weightGrams = patch.weightGrams ?? existing.weight_grams;
     validateProductWeight(weightGrams);
+    validateProductImages(patch.images);
+    const extra = parseExtra(existing.extra_json);
+    const nextExtra = {
+      ...extra,
+      ...(patch.images !== undefined ? { images: patch.images } : {}),
+    };
     await execute(
       `UPDATE products SET
         name = ?, sku = ?, category = ?, price = ?, stock = ?,
         description = ?, image = ?, rating = ?, badge = ?, featured = ?,
-        cart_price = ?, cart_subtitle = ?, weight_grams = ?
+        cart_price = ?, cart_subtitle = ?, weight_grams = ?, extra_json = ?
       WHERE id = ?`,
       [
         patch.name ?? existing.name,
@@ -203,11 +397,15 @@ export const updateProductById = createServerFn({ method: "POST" })
           (patch.price !== undefined ? patch.price : existing.cart_price),
         patch.cartSubtitle ?? existing.cart_subtitle,
         weightGrams,
+        JSON.stringify(nextExtra),
         data.id,
       ],
     );
 
-    const row = await queryOne<ProductRow>("SELECT * FROM products WHERE id = ?", [data.id]);
+    const row = await queryOne<ProductRow>(
+      "SELECT * FROM products WHERE id = ?",
+      [data.id],
+    );
     if (!row) throw new Error("Product not found.");
     return mapProductRow(row);
   });
@@ -226,7 +424,10 @@ export const adjustProductStock = createServerFn({ method: "POST" })
       "UPDATE products SET stock = GREATEST(0, stock + ?) WHERE id = ?",
       [data.delta, data.id],
     );
-    const row = await queryOne<ProductRow>("SELECT * FROM products WHERE id = ?", [data.id]);
+    const row = await queryOne<ProductRow>(
+      "SELECT * FROM products WHERE id = ?",
+      [data.id],
+    );
     if (!row) throw new Error("Product not found.");
     return mapProductRow(row);
   });
