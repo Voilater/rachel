@@ -1,12 +1,16 @@
-import { Heart, Menu, ShoppingBag, X } from "lucide-react";
+import { Gem, Heart, Menu, ShoppingBag, X } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { BrandLogo } from "@/components/BrandLogo";
 import { ProfileAvatar } from "@/components/auth/ProfileAvatar";
-import { HeaderSearch, MobileHeaderSearch } from "@/components/layout/HeaderSearch";
+import {
+  HeaderSearch,
+  MobileHeaderSearch,
+} from "@/components/layout/HeaderSearch";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
+import { DEFAULT_SHOP_CATEGORIES } from "@/lib/shop-categories";
 import { navLinks, siteConfig } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +47,8 @@ export function Header() {
                   "text-xs font-semibold uppercase tracking-[0.15em] text-burgundy/75 transition-colors hover:text-burgundy",
                   (pathname === link.to ||
                     (link.to === "/shop" &&
-                      (pathname.startsWith("/shop") || pathname === "/cart"))) &&
+                      (pathname.startsWith("/shop") ||
+                        pathname === "/cart"))) &&
                     "text-burgundy",
                 )}
               >
@@ -64,7 +69,9 @@ export function Header() {
             </button>
             <Link
               to={clientUser ? "/account" : "/login"}
-              aria-label={clientUser ? `Account: ${clientUser.name}` : "Account login"}
+              aria-label={
+                clientUser ? `Account: ${clientUser.name}` : "Account login"
+              }
               className="p-1 text-burgundy/80 hover:text-burgundy"
               title={clientUser?.name}
             >
@@ -84,10 +91,40 @@ export function Header() {
             </Link>
           </div>
         </div>
+        <nav
+          aria-label="Shop categories"
+          className="border-t border-burgundy/10 bg-white/65"
+        >
+          <div className="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-4 py-3 md:justify-between md:gap-5 md:px-8">
+            <Link
+              to="/shop"
+              search={{}}
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium text-burgundy/75 transition-colors hover:text-burgundy"
+            >
+              <Gem className="size-3.5" />
+              All Jewellery
+            </Link>
+            {DEFAULT_SHOP_CATEGORIES.map((category) => (
+              <Link
+                key={category}
+                to="/shop"
+                search={{ category }}
+                className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium text-burgundy/75 transition-colors hover:text-burgundy"
+              >
+                <Gem className="size-3.5" />
+                {category}
+              </Link>
+            ))}
+          </div>
+        </nav>
       </header>
 
       {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true">
+        <div
+          className="fixed inset-0 z-50 md:hidden"
+          role="dialog"
+          aria-modal="true"
+        >
           <button
             type="button"
             className="absolute inset-0 bg-black/40"
@@ -96,12 +133,21 @@ export function Header() {
           />
           <nav className="absolute right-0 top-0 h-full w-[min(100%,300px)] bg-blush-nav p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <BrandLogo imgClassName="h-12 w-12" onNavigate={() => setMenuOpen(false)} />
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close">
+              <BrandLogo
+                imgClassName="h-12 w-12"
+                onNavigate={() => setMenuOpen(false)}
+              />
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Close"
+              >
                 <X className="size-6 text-burgundy" />
               </button>
             </div>
-            <p className="mt-3 font-serif text-sm text-burgundy">{siteConfig.brandName}</p>
+            <p className="mt-3 font-serif text-sm text-burgundy">
+              {siteConfig.brandName}
+            </p>
             <ul className="mt-6 space-y-1">
               {navLinks.map((link) => (
                 <li key={link.to}>

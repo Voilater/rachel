@@ -5,6 +5,7 @@ export const DEFAULT_SHOP_CATEGORIES = [
   "Bracelets",
   "Chain",
   "Charms",
+  "Miniature",
   "Beads",
   "Raw materials",
   "Fancy beads",

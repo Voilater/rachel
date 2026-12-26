@@ -51,13 +51,22 @@ export const Route = createFileRoute("/shop/")({
     }),
   validateSearch: (search: Record<string, unknown>) => ({
     ...(typeof search.q === "string" && search.q ? { q: search.q } : {}),
+    ...(typeof search.category === "string" && search.category
+      ? { category: search.category }
+      : {}),
   }),
-  loaderDeps: ({ search }) => ({ query: search.q ?? "" }),
+  loaderDeps: ({ search }) => ({
+    query: search.q ?? "",
+    category: search.category,
+  }),
   loader: async ({ deps }): Promise<ShopPageData> => {
     if (isStaticSite) {
+      const products = staticInventoryItems.filter(
+        (product) => !deps.category || product.category === deps.category,
+      );
       return {
-        products: staticInventoryItems,
-        total: staticInventoryItems.length,
+        products,
+        total: products.length,
         categories: [
           ...new Set(staticInventoryItems.map((product) => product.category)),
         ],
@@ -67,7 +76,15 @@ export const Route = createFileRoute("/shop/")({
 
     try {
       const result = await listShopProducts({
-        data: { page: 1, pageSize: PER_PAGE, query: deps.query },
+        data: {
+          page: 1,
+          pageSize: PER_PAGE,
+          query: deps.query,
+          filters: {
+            ...emptyShopFilters,
+            categories: deps.category ? [deps.category] : [],
+          },
+        },
       });
       return {
         ...result,
@@ -88,34 +105,44 @@ export const Route = createFileRoute("/shop/")({
 
 function ShopPage() {
   const loaderData = Route.useLoaderData();
-  const { q: searchQuery = "" } = Route.useSearch();
-  const [filters, setFilters] = useState<ShopFilterState>(emptyShopFilters);
+  const { q: searchQuery = "", category: categoryQuery } = Route.useSearch();
+  const [filters, setFilters] = useState<ShopFilterState>({
+    ...emptyShopFilters,
+    categories: categoryQuery ? [categoryQuery] : [],
+  });
   const [sortBy, setSortBy] = useState<ShopSortOption>("Featured");
   const [page, setPage] = useState(1);
   const [results, setResults] = useState<ShopPageData>(loaderData);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(loaderData.error);
   const [loadedQuery, setLoadedQuery] = useState(searchQuery);
+  const [loadedCategory, setLoadedCategory] = useState(categoryQuery);
 
   useEffect(() => {
     setPage(1);
-    setFilters(emptyShopFilters);
+    setFilters({
+      ...emptyShopFilters,
+      categories: categoryQuery ? [categoryQuery] : [],
+    });
     setSortBy("Featured");
     setResults(loaderData);
     setError(loaderData.error);
     setLoadedQuery(searchQuery);
-  }, [loaderData, searchQuery]);
+    setLoadedCategory(categoryQuery);
+  }, [categoryQuery, loaderData, searchQuery]);
 
   useEffect(() => {
     if (isStaticSite) return;
-    const hasFilters = Object.values(filters).some(
-      (values) => values.length > 0,
-    );
     if (
       page === 1 &&
-      !hasFilters &&
+      filters.categories.length === (categoryQuery ? 1 : 0) &&
+      (!categoryQuery || filters.categories[0] === categoryQuery) &&
+      Object.entries(filters).every(
+        ([key, values]) => key === "categories" || values.length === 0,
+      ) &&
       sortBy === "Featured" &&
-      loadedQuery === searchQuery
+      loadedQuery === searchQuery &&
+      loadedCategory === categoryQuery
     ) {
       return;
     }
@@ -144,7 +171,15 @@ function ShopPage() {
     return () => {
       cancelled = true;
     };
-  }, [filters, loadedQuery, page, searchQuery, sortBy]);
+  }, [
+    categoryQuery,
+    filters,
+    loadedCategory,
+    loadedQuery,
+    page,
+    searchQuery,
+    sortBy,
+  ]);
 
   const products = loaderData.products.filter(
     (product) => !isTestOnlyProduct(product),

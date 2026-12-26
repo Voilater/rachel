@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Gem } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { BeadStrandCard } from "@/components/BeadStrandCard";
@@ -48,6 +49,13 @@ const HERO_FEATURED = [
 ] as const;
 
 const BEAD_CATEGORIES = new Set(["Beads", "Fancy beads", "Raw materials"]);
+const BRAND_PROMISES = [
+  "Handcrafted with love",
+  "Secure checkout",
+  "Shipping across India",
+  "Made in Madurai",
+  "Custom jewellery available",
+];
 
 const homeFaqs = [
   {
@@ -286,6 +294,26 @@ function HomePage() {
                 </Link>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-label="Rachel Paradise shopping highlights"
+        className="overflow-hidden border-y border-gold/20 bg-[#fffaf4] py-3"
+      >
+        <div className="announcement-marquee">
+          <div className="announcement-marquee-track flex w-max items-center">
+            {[...BRAND_PROMISES, ...BRAND_PROMISES].map((promise, index) => (
+              <span
+                key={`${promise}-${index}`}
+                aria-hidden={index >= BRAND_PROMISES.length}
+                className="flex items-center gap-3 px-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-burgundy/80 md:px-9 md:text-xs"
+              >
+                <Gem className="size-3 shrink-0 text-gold" />
+                {promise}
+              </span>
+            ))}
           </div>
         </div>
       </section>
