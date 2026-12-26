@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Gem } from "lucide-react";
+import { ArrowRight, Gem } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { BeadStrandCard } from "@/components/BeadStrandCard";
@@ -9,6 +9,10 @@ import { ProductCard } from "@/components/ProductCard";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { emptyShopFilters } from "@/lib/shop-filters";
 import { toInventoryItem } from "@/lib/inventory-store";
+import {
+  DEFAULT_SHOP_CATEGORIES,
+  normalizeShopCategory,
+} from "@/lib/shop-categories";
 import { staticInventoryItems } from "@/lib/static-catalog";
 import { getStaticReelViews } from "@/lib/static-reel-views";
 import { isStaticSite } from "@/lib/static-site";
@@ -56,6 +60,18 @@ const BRAND_PROMISES = [
   "Made in Madurai",
   "Custom jewellery available",
 ];
+const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
+  Bracelets: "/images/magnetic-bracelet.png",
+  Chain: "/images/pearl-chain.png",
+  Charms: "/images/hero-feature-1.png",
+  Miniature: "/images/kids-beads-malai-chain.png",
+  Beads: "/images/chip-bead-bracelet.png",
+  "Raw materials": "/images/hero-feature-2.png",
+  "Fancy beads": "/images/hero-feature-3.png",
+  Earrings: "/images/butterfly-invisible-chain-earrings.png",
+  "Anti tarnish": "/images/red-ad-stone-invisible-chain.png",
+  Custom: "/images/name-bracelet.png",
+};
 
 const homeFaqs = [
   {
@@ -198,6 +214,22 @@ function HomePage() {
     () => recommendedProducts.map(toCardProduct),
     [recommendedProducts],
   );
+  const categoryCards = useMemo(() => {
+    const products = [
+      ...trendingProducts,
+      ...recommendedProducts,
+      ...beadProducts,
+    ];
+    return DEFAULT_SHOP_CATEGORIES.map((category) => ({
+      category,
+      image:
+        products.find(
+          (product) => normalizeShopCategory(product.category) === category,
+        )?.image ??
+        CATEGORY_FALLBACK_IMAGES[category] ??
+        HERO_IMAGE,
+    }));
+  }, [beadProducts, recommendedProducts, trendingProducts]);
 
   const beadPalette = useMemo((): BeadStrand[] => {
     return beadProducts.map((p) => ({
@@ -236,6 +268,37 @@ function HomePage() {
   return (
     <PageLayout>
       <JsonLd data={faqJsonLd(homeFaqs)} />
+      <section
+        aria-labelledby="top-categories-heading"
+        className="bg-white py-8 md:py-14"
+      >
+        <div className="mx-auto max-w-7xl px-4 md:px-8">
+          <h2
+            id="top-categories-heading"
+            className="text-3xl font-medium tracking-tight text-foreground md:text-4xl"
+          >
+            Top Categories
+          </h2>
+          <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:mt-10 md:gap-x-6 md:gap-y-10 lg:grid-cols-4 xl:grid-cols-5">
+            {categoryCards.map(({ category, image }, index) => (
+              <li key={category} className="min-w-0">
+                <Link to="/shop" search={{ category }} className="group block">
+                  <img
+                    src={image}
+                    alt=""
+                    loading={index < 4 ? "eager" : "lazy"}
+                    className="aspect-square w-full rounded-xl object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                  <span className="mt-3 flex items-center gap-2 px-1 text-lg leading-snug text-foreground md:mt-4 md:text-xl">
+                    {category}
+                    <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
       {/* Hero */}
       <section className="relative min-h-[85vh] overflow-hidden bg-blush-section">
         <img

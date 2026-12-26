@@ -1,4 +1,4 @@
-import { Gem, Heart, Menu, ShoppingBag, X } from "lucide-react";
+import { Heart, Menu, ShoppingBag, X } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -10,7 +10,6 @@ import {
 } from "@/components/layout/HeaderSearch";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
-import { DEFAULT_SHOP_CATEGORIES } from "@/lib/shop-categories";
 import { navLinks, siteConfig } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 
@@ -91,32 +90,6 @@ export function Header() {
             </Link>
           </div>
         </div>
-        <nav
-          aria-label="Shop categories"
-          className="border-t border-burgundy/10 bg-white/65"
-        >
-          <div className="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-4 py-3 md:justify-between md:gap-5 md:px-8">
-            <Link
-              to="/shop"
-              search={{}}
-              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium text-burgundy/75 transition-colors hover:text-burgundy"
-            >
-              <Gem className="size-3.5" />
-              All Jewellery
-            </Link>
-            {DEFAULT_SHOP_CATEGORIES.map((category) => (
-              <Link
-                key={category}
-                to="/shop"
-                search={{ category }}
-                className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium text-burgundy/75 transition-colors hover:text-burgundy"
-              >
-                <Gem className="size-3.5" />
-                {category}
-              </Link>
-            ))}
-          </div>
-        </nav>
       </header>
 
       {menuOpen && (
