@@ -62,7 +62,10 @@ export function buildPageHead({
       { name: "author", content: siteConfig.brandName },
       { name: "theme-color", content: "#7a1f3d" },
       { property: "og:locale", content: "en_IN" },
-      { property: "og:type", content: type === "product" ? "product" : "website" },
+      {
+        property: "og:type",
+        content: type === "product" ? "product" : "website",
+      },
       { property: "og:site_name", content: siteConfig.brandName },
       { property: "og:title", content: fullTitle },
       { property: "og:description", content: description },
@@ -91,10 +94,7 @@ export function organizationJsonLd() {
     telephone: siteConfig.phone,
     address: {
       "@type": "PostalAddress",
-      streetAddress: "2/1013, Ezhil Nagar, Lilly Malar Street, Iyer Bungalow",
-      addressLocality: "Madurai",
       addressRegion: "Tamil Nadu",
-      postalCode: "625014",
       addressCountry: "IN",
     },
     sameAs: [siteConfig.instagram.profileUrl],
@@ -120,9 +120,7 @@ export function websiteJsonLd() {
   };
 }
 
-export function breadcrumbJsonLd(
-  items: Array<{ name: string; path: string }>,
-) {
+export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -190,9 +188,7 @@ export function productJsonLd(product: {
   };
 }
 
-export function faqJsonLd(
-  faqs: Array<{ question: string; answer: string }>,
-) {
+export function faqJsonLd(faqs: Array<{ question: string; answer: string }>) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",

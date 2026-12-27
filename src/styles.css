@@ -113,7 +113,8 @@
     }
   }
 
-  .reel-marquee-track {
+  .reel-marquee-track,
+  .review-marquee-track {
     animation: reel-marquee 120s linear infinite;
     will-change: transform;
   }
@@ -123,7 +124,8 @@
     will-change: transform;
   }
 
-  .reel-marquee:hover .reel-marquee-track {
+  .reel-marquee:hover .reel-marquee-track,
+  .review-marquee:hover .review-marquee-track {
     animation-play-state: paused;
   }
 
@@ -133,6 +135,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .reel-marquee-track,
+    .review-marquee-track,
     .announcement-marquee-track {
       animation: none;
     }

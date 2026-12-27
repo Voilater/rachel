@@ -1,10 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Gem } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Gem, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { BeadStrandCard } from "@/components/BeadStrandCard";
 import { InstagramReelStrip } from "@/components/InstagramReelStrip";
-import { TestimonialCard } from "@/components/TestimonialCard";
 import { ProductCard } from "@/components/ProductCard";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { emptyShopFilters } from "@/lib/shop-filters";
@@ -16,12 +14,7 @@ import {
 import { staticInventoryItems } from "@/lib/static-catalog";
 import { getStaticReelViews } from "@/lib/static-reel-views";
 import { isStaticSite } from "@/lib/static-site";
-import {
-  siteConfig,
-  testimonials,
-  type BeadStrand,
-  type Product,
-} from "@/lib/site-data";
+import { siteConfig, type Product } from "@/lib/site-data";
 import { fetchInstagramReelViews } from "@/server/instagram";
 import { listShopProducts } from "@/server/products";
 import { aeoAnswers, buildPageHead, faqJsonLd } from "@/lib/seo";
@@ -60,6 +53,11 @@ const BRAND_PROMISES = [
   "Made in Madurai",
   "Custom jewellery available",
 ];
+const CUSTOMER_REVIEW_IMAGES = Array.from(
+  { length: 15 },
+  (_, index) =>
+    `/images/customer-reviews/review-${String(index + 1).padStart(2, "0")}.jpeg`,
+);
 const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
   Bracelets: "/images/magnetic-bracelet.png",
   Chain: "/images/pearl-chain.png",
@@ -206,6 +204,10 @@ function HomePage() {
     productError,
   } = Route.useLoaderData();
   const [reelViews, setReelViews] = useState(initialViews);
+  const [previewedReviewIndex, setPreviewedReviewIndex] = useState<
+    number | null
+  >(null);
+  const reviewPreviewDialogRef = useRef<HTMLDialogElement>(null);
   const trending = useMemo(
     () => trendingProducts.map(toCardProduct),
     [trendingProducts],
@@ -231,27 +233,6 @@ function HomePage() {
     }));
   }, [beadProducts, recommendedProducts, trendingProducts]);
 
-  const beadPalette = useMemo((): BeadStrand[] => {
-    return beadProducts.map((p) => ({
-      id: p.id,
-      name: p.name,
-      price: p.price,
-      unit: (p.cartSubtitle?.includes("pc")
-        ? "pc"
-        : "strand") as BeadStrand["unit"],
-      image: p.image,
-    }));
-  }, [beadProducts]);
-
-  const paletteCards = useMemo(() => {
-    if (beadPalette.length > 0) return null;
-    const used = new Set(trending.map((p) => p.id));
-    return [...trendingProducts, ...recommendedProducts]
-      .filter((product) => !used.has(product.id))
-      .slice(0, 4)
-      .map(toCardProduct);
-  }, [beadPalette, recommendedProducts, trending, trendingProducts]);
-
   useEffect(() => {
     if (isStaticSite) return;
     let cancelled = false;
@@ -264,6 +245,17 @@ function HomePage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const dialog = reviewPreviewDialogRef.current;
+    if (!dialog) return;
+
+    if (previewedReviewIndex !== null && !dialog.open) {
+      dialog.showModal();
+    } else if (previewedReviewIndex === null && dialog.open) {
+      dialog.close();
+    }
+  }, [previewedReviewIndex]);
 
   return (
     <PageLayout>
@@ -278,10 +270,10 @@ function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/70 to-white/25 md:via-white/60 md:to-transparent" />
         <div className="relative mx-auto grid min-h-[85vh] max-w-7xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:gap-8 md:px-8">
           <div className="max-w-xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-burgundy/80">
+            <p className="text-3xl font-bold uppercase leading-[1.1] tracking-[0.2em] text-burgundy md:text-4xl lg:text-5xl">
               {siteConfig.welcomeLine}
             </p>
-            <h1 className="mt-4 font-serif text-4xl leading-[1.1] text-burgundy md:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-serif text-base leading-relaxed text-burgundy md:text-lg">
               {siteConfig.tagline.replace(/\.$/, "")}
             </h1>
             <p className="mt-5 max-w-md text-sm leading-relaxed text-foreground/80 md:text-base">
@@ -331,6 +323,26 @@ function HomePage() {
       </section>
 
       <section
+        aria-label="Rachel Paradise shopping highlights"
+        className="overflow-hidden border-y border-gold/20 bg-[#fffaf4] py-3"
+      >
+        <div className="announcement-marquee">
+          <div className="announcement-marquee-track flex w-max items-center">
+            {[...BRAND_PROMISES, ...BRAND_PROMISES].map((promise, index) => (
+              <span
+                key={`${promise}-${index}`}
+                aria-hidden={index >= BRAND_PROMISES.length}
+                className="flex items-center gap-3 px-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-burgundy/80 md:px-9 md:text-xs"
+              >
+                <Gem className="size-3 shrink-0 text-gold" />
+                {promise}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
         aria-labelledby="top-categories-heading"
         className="bg-white py-8 md:py-14"
       >
@@ -362,26 +374,6 @@ function HomePage() {
         </div>
       </section>
 
-      <section
-        aria-label="Rachel Paradise shopping highlights"
-        className="overflow-hidden border-y border-gold/20 bg-[#fffaf4] py-3"
-      >
-        <div className="announcement-marquee">
-          <div className="announcement-marquee-track flex w-max items-center">
-            {[...BRAND_PROMISES, ...BRAND_PROMISES].map((promise, index) => (
-              <span
-                key={`${promise}-${index}`}
-                aria-hidden={index >= BRAND_PROMISES.length}
-                className="flex items-center gap-3 px-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-burgundy/80 md:px-9 md:text-xs"
-              >
-                <Gem className="size-3 shrink-0 text-gold" />
-                {promise}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Trending Now */}
       <section className="bg-white py-16 md:py-24">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
@@ -408,45 +400,11 @@ function HomePage() {
         </div>
       </section>
 
-      {/* The Artist's Palette */}
+      {/* The Artist's Palette: temporarily hidden
       <section className="bg-blush-section py-16 md:py-24">
-        <div className="mx-auto max-w-7xl px-4 md:px-8">
-          <h2 className="text-center font-serif text-3xl text-burgundy md:text-4xl lg:text-5xl">
-            The Artist&apos;s Palette: Premium Beads
-          </h2>
-          <p className="mx-auto mt-5 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground md:text-base">
-            Sourced from around the world, our beads are the foundation of your
-            unique creation. Choose by stone, color, or energy.
-          </p>
-          {beadPalette.length > 0 ? (
-            <div className="mt-12 grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {beadPalette.map((bead) => (
-                <BeadStrandCard key={bead.id} bead={bead} />
-              ))}
-            </div>
-          ) : paletteCards && paletteCards.length > 0 ? (
-            <div className="mt-12 grid auto-rows-fr items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {paletteCards.map((product) => (
-                <div key={product.id} className="h-full">
-                  <ProductCard product={product} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-12 text-center text-sm text-muted-foreground">
-              Inventory will show here when products are added in Admin.
-            </p>
-          )}
-          <div className="mt-12 flex justify-center">
-            <Link
-              to="/shop"
-              className="inline-flex min-w-[280px] items-center justify-center bg-burgundy px-10 py-4 text-xs font-bold uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90 md:min-w-[360px]"
-            >
-              Explore Full Bead Inventory
-            </Link>
-          </div>
-        </div>
+        ...
       </section>
+      */}
 
       {/* Recommended For You */}
       <section className="bg-white py-16 md:py-24">
@@ -553,11 +511,70 @@ function HomePage() {
           <h2 className="text-center font-serif text-3xl text-burgundy md:text-4xl lg:text-5xl">
             What Our Clients Say
           </h2>
-          <div className="mt-12 grid auto-rows-fr gap-6 md:grid-cols-3">
-            {testimonials.map((t) => (
-              <TestimonialCard key={t.id} testimonial={t} />
-            ))}
+          <div
+            role="region"
+            aria-label="Customer review screenshots"
+            className="review-marquee relative mt-12 overflow-hidden py-2"
+          >
+            <div className="review-marquee-track flex w-max gap-5">
+              {(["a", "b"] as const).map((copy) => (
+                <div
+                  key={copy}
+                  className="flex shrink-0 gap-5 pr-5"
+                  aria-hidden={copy === "b" ? true : undefined}
+                >
+                  {CUSTOMER_REVIEW_IMAGES.map((image, index) => (
+                    <button
+                      type="button"
+                      key={`${image}-${copy}`}
+                      onClick={() => setPreviewedReviewIndex(index)}
+                      tabIndex={copy === "b" ? -1 : undefined}
+                      aria-label={`Preview customer review ${index + 1}`}
+                      className="w-[200px] shrink-0 overflow-hidden rounded-2xl bg-white text-left shadow-md shadow-burgundy/5 transition-transform hover:-translate-y-1 sm:w-[220px]"
+                    >
+                      <img
+                        src={image}
+                        alt={`Customer review ${index + 1}`}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[3/4] w-full object-contain"
+                      />
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
+          <dialog
+            ref={reviewPreviewDialogRef}
+            aria-label="Customer review preview"
+            className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-4 backdrop:bg-black/80"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                reviewPreviewDialogRef.current?.close();
+              }
+            }}
+            onClose={() => setPreviewedReviewIndex(null)}
+          >
+            {previewedReviewIndex !== null ? (
+              <div className="flex h-full w-full items-center justify-center">
+                <button
+                  type="button"
+                  autoFocus
+                  aria-label="Close review preview"
+                  onClick={() => reviewPreviewDialogRef.current?.close()}
+                  className="absolute right-5 top-5 rounded-full bg-white p-2 text-burgundy shadow-lg"
+                >
+                  <X aria-hidden="true" className="size-6" />
+                </button>
+                <img
+                  src={CUSTOMER_REVIEW_IMAGES[previewedReviewIndex]}
+                  alt={`Customer review ${previewedReviewIndex + 1} preview`}
+                  className="max-h-[88dvh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+                />
+              </div>
+            ) : null}
+          </dialog>
         </div>
       </section>
 

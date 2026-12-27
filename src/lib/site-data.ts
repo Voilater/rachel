@@ -1,7 +1,4 @@
-import {
-  additionalShopProducts,
-  tagCoreProducts,
-} from "@/lib/shop-filters";
+import { additionalShopProducts, tagCoreProducts } from "@/lib/shop-filters";
 import type { ShopCategory } from "@/lib/shop-categories";
 
 export type { ShopCategory } from "@/lib/shop-categories";
@@ -21,9 +18,9 @@ export const siteConfig = {
     "Crafted with care, passion, and a little sparkle to make every moment special. Because you deserve jewellery as unique as you are.",
   email: "rachelparadise15@gmail.com",
   phone: "+91 90428 45836",
-  location: "Madurai, India",
+  location: "Tamil Nadu, India",
   studio: {
-    address: "2/1013, Ezhil Nagar, Lilly Malar Street, Iyer Bungalow, Madurai 625014",
+    address: "Tamil Nadu, India",
     hours: "Mon – Sat: 10am – 6pm",
   },
   atelierHours: {
@@ -89,7 +86,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Bracelets",
     badge: "Original",
     featured: true,
-    sizes: ["Small (6.5\")", "Medium (7.0\")", "Large (7.5\")"],
+    sizes: ['Small (6.5")', 'Medium (7.0")', 'Large (7.5")'],
     colors: [
       { id: "purple", hex: "#7b4aa8", label: "Purple" },
       { id: "clear", hex: "#e8e4f0", label: "Clear" },
@@ -111,7 +108,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Bracelets",
     badge: "Original",
     featured: true,
-    sizes: ["Small (6.5\")", "Medium (7.0\")", "Large (7.5\")"],
+    sizes: ['Small (6.5")', 'Medium (7.0")', 'Large (7.5")'],
     colors: [
       { id: "pink", hex: "#f3b6c4", label: "Pink" },
       { id: "silver", hex: "#c0c0c0", label: "Silver" },
@@ -133,7 +130,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Bracelets",
     badge: "Original",
     featured: true,
-    sizes: ["Small (6.5\")", "Medium (7.0\")", "Large (7.5\")"],
+    sizes: ['Small (6.5")', 'Medium (7.0")', 'Large (7.5")'],
     colors: [
       { id: "turquoise", hex: "#7ec8c3", label: "Turquoise" },
       { id: "sky", hex: "#5ec8e8", label: "Sky Blue" },
@@ -155,7 +152,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Bracelets",
     badge: "Original",
     featured: true,
-    sizes: ["Small (6.5\")", "Medium (7.0\")", "Large (7.5\")"],
+    sizes: ['Small (6.5")', 'Medium (7.0")', 'Large (7.5")'],
     colors: [
       { id: "teal", hex: "#2bb5b0", label: "Teal" },
       { id: "smoke", hex: "#8a8a8a", label: "Smoky Grey" },
@@ -177,7 +174,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Bracelets",
     badge: "Original",
     featured: true,
-    sizes: ["Small (6.5\")", "Medium (7.0\")", "Large (7.5\")"],
+    sizes: ['Small (6.5")', 'Medium (7.0")', 'Large (7.5")'],
     colors: [
       { id: "lilac", hex: "#c4a4d8", label: "Lilac" },
       { id: "purple", hex: "#8b3a9b", label: "Purple" },
@@ -199,7 +196,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Bracelets",
     badge: "Original",
     featured: true,
-    sizes: ["Small (6.5\")", "Medium (7.0\")", "Large (7.5\")"],
+    sizes: ['Small (6.5")', 'Medium (7.0")', 'Large (7.5")'],
     colors: [
       { id: "red", hex: "#d43b3b", label: "Red" },
       { id: "white", hex: "#f5f5f5", label: "White" },
@@ -221,7 +218,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Chain",
     badge: "Original",
     featured: true,
-    sizes: ["16\"", "18\"", "20\""],
+    sizes: ['16"', '18"', '20"'],
     colors: [
       { id: "pink", hex: "#e91e8c", label: "Pink" },
       { id: "gold", hex: "#d4af37", label: "Gold" },
@@ -243,7 +240,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Chain",
     badge: "Original",
     featured: true,
-    sizes: ["16\"", "18\"", "20\""],
+    sizes: ['16"', '18"', '20"'],
     colors: [
       { id: "red", hex: "#c62828", label: "Red" },
       { id: "gold", hex: "#d4af37", label: "Gold" },
@@ -265,7 +262,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Chain",
     badge: "Original",
     featured: true,
-    sizes: ["16\"", "18\"", "20\""],
+    sizes: ['16"', '18"', '20"'],
     colors: [
       { id: "pearl", hex: "#f5f0e8", label: "Pearl" },
       { id: "gold", hex: "#d4af37", label: "Gold" },
@@ -287,7 +284,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Chain",
     badge: "Original",
     featured: true,
-    sizes: ["16\"", "18\"", "20\""],
+    sizes: ['16"', '18"', '20"'],
     colors: [
       { id: "red", hex: "#b71c1c", label: "Red" },
       { id: "gold", hex: "#d4af37", label: "Gold" },
@@ -309,7 +306,7 @@ export const coreShopProducts: ShopProduct[] = [
     category: "Chain",
     badge: "Original",
     featured: true,
-    sizes: ["16\"", "18\"", "20\""],
+    sizes: ['16"', '18"', '20"'],
     colors: [
       { id: "clear", hex: "#f8f8f8", label: "Clear AD" },
       { id: "gold", hex: "#d4af37", label: "Gold" },
