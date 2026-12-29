@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { ShopFilters } from "@/components/ShopFilters";
@@ -112,6 +112,7 @@ function ShopPage() {
   });
   const [sortBy, setSortBy] = useState<ShopSortOption>("Featured");
   const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [results, setResults] = useState<ShopPageData>(loaderData);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(loaderData.error);
@@ -209,6 +210,13 @@ function ShopPage() {
     }
   }, [filters, products, searchQuery, sortBy]);
   const totalProducts = isStaticSite ? staticFiltered.length : results.total;
+  const activeFilterCount =
+    filters.categories.length +
+    filters.priceRanges.length +
+    filters.colors.length +
+    filters.materials.length +
+    filters.occasions.length +
+    filters.availability.length;
   const totalPages = Math.max(1, Math.ceil(totalProducts / PER_PAGE));
   const pageItems = isStaticSite
     ? staticFiltered.slice((page - 1) * PER_PAGE, page * PER_PAGE)
@@ -274,12 +282,38 @@ function ShopPage() {
             </label>
           </div>
 
-          <div className="mt-10 flex flex-col gap-10 lg:flex-row lg:items-start">
-            <ShopFilters
-              filters={filters}
-              onChange={handleFiltersChange}
-              categories={categories}
-            />
+          <div className="mt-6 lg:hidden">
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              aria-controls="shop-filters-panel"
+              onClick={() => setFiltersOpen((open) => !open)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-foreground shadow-sm transition-colors hover:border-burgundy/40 hover:text-burgundy"
+            >
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
+              {filtersOpen ? "Hide filters" : "Filters"}
+              {activeFilterCount > 0 && (
+                <span className="flex size-5 items-center justify-center rounded-full bg-burgundy text-xs text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-6 lg:mt-10 lg:flex-row lg:items-start lg:gap-10">
+            <div
+              id="shop-filters-panel"
+              className={cn(
+                "w-full shrink-0 lg:w-64",
+                filtersOpen ? "block" : "hidden lg:block",
+              )}
+            >
+              <ShopFilters
+                filters={filters}
+                onChange={handleFiltersChange}
+                categories={categories}
+              />
+            </div>
 
             <div className="min-w-0 flex-1">
               {loading && results.products.length > 0 && (

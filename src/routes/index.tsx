@@ -24,26 +24,10 @@ const HERO_IMAGE = "/images/hero.png";
 const PHILOSOPHY_IMAGE = "/images/hero.png";
 const JOURNAL_IMAGE = "/images/hero.png";
 
-const HERO_FEATURED = [
-  {
-    id: "hero-feature-1",
-    name: "Handmade jewelry collection",
-    image: "/images/hero-feature-1.png",
-    href: "/shop" as const,
-  },
-  {
-    id: "hero-feature-2",
-    name: "Custom bracelets and watches",
-    image: "/images/hero-feature-2.png",
-    href: "/shop" as const,
-  },
-  {
-    id: "hero-feature-3",
-    name: "Floral sets and beaded watches",
-    image: "/images/hero-feature-3.png",
-    href: "/shop" as const,
-  },
-] as const;
+const HERO_PORTRAIT = {
+  name: "Portrait for Rachel Paradise",
+  image: "/images/hero-feature-3.jpeg",
+};
 
 const BEAD_CATEGORIES = new Set(["Beads", "Fancy beads", "Raw materials"]);
 const BRAND_PROMISES = [
@@ -264,60 +248,64 @@ function HomePage() {
       <section className="relative min-h-[85vh] overflow-hidden bg-blush-section">
         <img
           src={HERO_IMAGE}
-          alt="Handcrafted jewelry worn with elegance"
+          alt=""
           className="absolute inset-0 size-full object-cover object-[center_20%] md:object-[70%_20%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/70 to-white/25 md:via-white/60 md:to-transparent" />
-        <div className="relative mx-auto grid min-h-[85vh] max-w-7xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:gap-8 md:px-8">
+        <div className="absolute inset-0 bg-white/50 md:bg-gradient-to-r md:from-white/80 md:via-white/35 md:to-transparent" />
+        <div className="relative mx-auto grid min-h-[85vh] max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 md:grid-cols-2 md:gap-8 md:px-8">
           <div className="max-w-xl">
-            <p className="text-3xl font-bold uppercase leading-[1.1] tracking-[0.2em] text-burgundy md:text-4xl lg:text-5xl">
+            <p className="text-2xl font-bold uppercase leading-[1.15] tracking-[0.12em] text-burgundy sm:text-3xl sm:tracking-[0.16em] md:text-4xl md:tracking-[0.2em] lg:text-5xl">
               {siteConfig.welcomeLine}
             </p>
-            <h1 className="mt-4 font-serif text-base leading-relaxed text-burgundy md:text-lg">
+            <h1 className="mt-3 font-serif text-base leading-relaxed text-burgundy sm:mt-4 md:text-lg">
               {siteConfig.tagline.replace(/\.$/, "")}
             </h1>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-foreground/80 md:text-base">
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-foreground/80 sm:mt-5 md:text-base">
               {siteConfig.description}
             </p>
-            <div className="mt-8 flex flex-wrap gap-4">
+            <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:gap-4">
               <Link
                 to="/shop"
-                className="inline-flex items-center justify-center bg-burgundy px-8 py-3.5 text-xs font-bold uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90"
+                className="inline-flex w-full items-center justify-center bg-burgundy px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90 sm:w-auto sm:px-8 sm:tracking-[0.15em]"
               >
                 Shop Now
               </Link>
               <Link
                 to="/customize"
-                className="inline-flex items-center justify-center border-2 border-burgundy px-8 py-3.5 text-xs font-bold uppercase tracking-[0.15em] text-burgundy transition-colors hover:bg-burgundy/5"
+                className="inline-flex w-full items-center justify-center border-2 border-burgundy px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-burgundy transition-colors hover:bg-burgundy/5 sm:w-auto sm:px-8 sm:tracking-[0.15em]"
               >
                 Customize Your Jewelry
+              </Link>
+            </div>
+            <div className="mx-auto mt-8 w-full max-w-[16rem] md:hidden">
+              <Link
+                to="/shop"
+                aria-label="Shop the Rachel Paradise collection"
+                className="block overflow-hidden rounded-xl border-4 border-white bg-white shadow-[0_18px_40px_rgba(90,20,50,0.2)]"
+              >
+                <img
+                  src={HERO_PORTRAIT.image}
+                  alt={HERO_PORTRAIT.name}
+                  className="aspect-[4/5] w-full object-cover object-[center_35%]"
+                  loading="eager"
+                />
               </Link>
             </div>
           </div>
 
           <div className="relative mx-auto hidden h-[28rem] w-full max-w-md md:block lg:h-[32rem] lg:max-w-lg">
-            {HERO_FEATURED.map((item, index) => {
-              const placements = [
-                "left-0 top-6 z-10 w-[58%] rotate-[-6deg] animate-in fade-in slide-in-from-bottom-4 duration-700",
-                "right-0 top-0 z-20 w-[62%] rotate-[4deg] animate-in fade-in slide-in-from-bottom-4 duration-700",
-                "bottom-2 left-[18%] z-30 w-[64%] rotate-[-2deg] animate-in fade-in slide-in-from-bottom-4 duration-700",
-              ] as const;
-              return (
-                <Link
-                  key={item.id}
-                  to="/shop"
-                  className={`absolute overflow-hidden rounded-sm bg-white/50 shadow-[0_18px_40px_rgba(90,20,50,0.16)] ring-1 ring-white/80 transition-transform duration-500 hover:-translate-y-1 hover:rotate-0 ${placements[index]}`}
-                  style={{ animationDelay: `${150 + index * 140}ms` }}
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="aspect-[4/5] size-full object-cover"
-                    loading={index === 0 ? "eager" : "lazy"}
-                  />
-                </Link>
-              );
-            })}
+            <Link
+              to="/shop"
+              aria-label="Shop the Rachel Paradise collection"
+              className="mx-auto block h-full w-[68%] overflow-hidden rounded-2xl border-4 border-white bg-white shadow-[0_18px_40px_rgba(90,20,50,0.2)] transition-transform duration-500 hover:-translate-y-1"
+            >
+              <img
+                src={HERO_PORTRAIT.image}
+                alt={HERO_PORTRAIT.name}
+                className="size-full object-cover object-[center_35%]"
+                loading="eager"
+              />
+            </Link>
           </div>
         </div>
       </section>

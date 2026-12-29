@@ -1,17 +1,11 @@
 import { StartAuthJS } from "start-authjs";
 
 import { authConfig } from "@/lib/auth0-config";
+import { getAuthBaseUrl } from "@/lib/auth-origin";
 
 const authHandlers = StartAuthJS(authConfig);
 
-export function appAuthBaseUrl(request: Request): string {
-  const configured =
-    process.env.APP_BASE_URL?.replace(/\/$/, "") ||
-    process.env.AUTH_URL?.replace(/\/api\/auth\/?$/, "") ||
-    "";
-  if (configured.startsWith("http")) return configured;
-  return new URL(request.url).origin;
-}
+export const appAuthBaseUrl = getAuthBaseUrl;
 
 export function forwardSetCookies(from: Response, to: Headers) {
   if (typeof from.headers.getSetCookie === "function") {
@@ -42,7 +36,7 @@ export async function fetchAuthCsrfToken(request: Request): Promise<{
   csrfToken: string;
   csrfResponse: Response;
 }> {
-  const base = appAuthBaseUrl(request);
+  const base = getAuthBaseUrl(request);
   const baseUrl = new URL(base);
   const csrfUrl = new URL("/api/auth/csrf", base);
 

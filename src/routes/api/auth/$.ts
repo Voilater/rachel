@@ -1,20 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { StartAuthJS } from "start-authjs";
 
+import { getAuthBaseUrl } from "@/lib/auth-origin";
 import { authConfig } from "@/lib/auth0-config";
 import { writeAuditLog } from "@/server/audit-log.server";
 
 const { GET, POST } = StartAuthJS(authConfig);
 
 function canonicalAuthRequest(request: Request): Request {
-  const base =
-    process.env.APP_BASE_URL?.replace(/\/$/, "") ||
-    process.env.AUTH_URL?.replace(/\/api\/auth\/?$/, "") ||
-    "";
-  if (!base.startsWith("http")) return request;
-
   const incoming = new URL(request.url);
-  const canonical = new URL(`${incoming.pathname}${incoming.search}`, base);
+  const canonical = new URL(
+    `${incoming.pathname}${incoming.search}`,
+    getAuthBaseUrl(request),
+  );
   if (canonical.href === incoming.href) return request;
 
   // Preserve method/headers/body while forcing https canonical origin for Auth.js.

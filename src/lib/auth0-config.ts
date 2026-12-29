@@ -27,7 +27,10 @@ async function persistOAuthUserFromToken(token: JWT) {
 
 function ensureAuthEnv() {
   const base = process.env.APP_BASE_URL?.replace(/\/$/, "");
-  if (!process.env.AUTH_URL && base) {
+  if (process.env.NODE_ENV !== "production") {
+    delete process.env.AUTH_URL;
+    delete process.env.NEXTAUTH_URL;
+  } else if (!process.env.AUTH_URL && base) {
     process.env.AUTH_URL = `${base}/api/auth`;
   }
   if (!process.env.AUTH_SECRET && process.env.AUTH0_SECRET) {
@@ -137,12 +140,12 @@ export const authConfig: StartAuthJSConfig = {
       let cognitoMirror: { created: boolean } | null = null;
       let cognitoError: string | null = null;
       try {
-        const { ensureCognitoUserFromOAuth } = await import(
-          "@/server/cognito-auth.server"
-        );
+        const { ensureCognitoUserFromOAuth } =
+          await import("@/server/cognito-auth.server");
         cognitoMirror = await ensureCognitoUserFromOAuth({ email, name, sub });
       } catch (err) {
-        cognitoError = err instanceof Error ? err.message : "Cognito mirror failed";
+        cognitoError =
+          err instanceof Error ? err.message : "Cognito mirror failed";
       }
 
       try {
