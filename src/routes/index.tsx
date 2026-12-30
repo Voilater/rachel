@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Gem, X } from "lucide-react";
+import { ArrowRight, Gift, Gem, Heart, Sparkles, Truck, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { InstagramReelStrip } from "@/components/InstagramReelStrip";
@@ -23,11 +23,16 @@ import { JsonLd } from "@/components/JsonLd";
 const HERO_IMAGE = "/images/hero.png";
 const PHILOSOPHY_IMAGE = "/images/hero.png";
 const JOURNAL_IMAGE = "/images/hero.png";
-
 const HERO_PORTRAIT = {
   name: "Portrait for Rachel Paradise",
   image: "/images/hero-feature-3.jpeg",
 };
+const HERO_FEATURES = [
+  { label: "Premium Beads", icon: Gem },
+  { label: "Jewellery Items", icon: Gift },
+  { label: "Customise", icon: Sparkles },
+  { label: "PAN India Delivery", icon: Truck },
+] as const;
 
 const BEAD_CATEGORIES = new Set(["Beads", "Fancy beads", "Raw materials"]);
 const BRAND_PROMISES = [
@@ -76,7 +81,7 @@ export const Route = createFileRoute("/")({
       title: `${siteConfig.name} — Where every jewel is handmade with love`,
       description: siteConfig.description,
       path: "/",
-      image: HERO_IMAGE,
+      image: HERO_PORTRAIT.image,
       keywords: [
         "Rachel Paradise jewelry",
         "handcrafted bracelets",
@@ -245,67 +250,88 @@ function HomePage() {
     <PageLayout>
       <JsonLd data={faqJsonLd(homeFaqs)} />
       {/* Hero */}
-      <section className="relative min-h-[85vh] overflow-hidden bg-blush-section">
-        <img
-          src={HERO_IMAGE}
-          alt=""
-          className="absolute inset-0 size-full object-cover object-[center_20%] md:object-[70%_20%]"
+      <section
+        aria-labelledby="home-hero-title"
+        className="relative overflow-hidden bg-[#fff8f8] px-3 py-4 sm:px-6 sm:py-6"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-2 rounded-[2rem] border border-gold/50 sm:inset-4"
         />
-        <div className="absolute inset-0 bg-white/50 md:bg-gradient-to-r md:from-white/80 md:via-white/35 md:to-transparent" />
-        <div className="relative mx-auto grid min-h-[85vh] max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 md:grid-cols-2 md:gap-8 md:px-8">
-          <div className="max-w-xl">
-            <p className="text-2xl font-bold uppercase leading-[1.15] tracking-[0.12em] text-burgundy sm:text-3xl sm:tracking-[0.16em] md:text-4xl md:tracking-[0.2em] lg:text-5xl">
-              {siteConfig.welcomeLine}
-            </p>
-            <h1 className="mt-3 font-serif text-base leading-relaxed text-burgundy sm:mt-4 md:text-lg">
-              {siteConfig.tagline.replace(/\.$/, "")}
-            </h1>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-foreground/80 sm:mt-5 md:text-base">
-              {siteConfig.description}
-            </p>
-            <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:gap-4">
-              <Link
-                to="/shop"
-                className="inline-flex w-full items-center justify-center bg-burgundy px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90 sm:w-auto sm:px-8 sm:tracking-[0.15em]"
-              >
-                Shop Now
-              </Link>
-              <Link
-                to="/customize"
-                className="inline-flex w-full items-center justify-center border-2 border-burgundy px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-burgundy transition-colors hover:bg-burgundy/5 sm:w-auto sm:px-8 sm:tracking-[0.15em]"
-              >
-                Customize Your Jewelry
-              </Link>
-            </div>
-            <div className="mx-auto mt-8 w-full max-w-[16rem] md:hidden">
-              <Link
-                to="/shop"
-                aria-label="Shop the Rachel Paradise collection"
-                className="block overflow-hidden rounded-xl border-4 border-white bg-white shadow-[0_18px_40px_rgba(90,20,50,0.2)]"
-              >
-                <img
-                  src={HERO_PORTRAIT.image}
-                  alt={HERO_PORTRAIT.name}
-                  className="aspect-[4/5] w-full object-cover object-[center_35%]"
-                  loading="eager"
-                />
-              </Link>
-            </div>
-          </div>
-
-          <div className="relative mx-auto hidden h-[28rem] w-full max-w-md md:block lg:h-[32rem] lg:max-w-lg">
-            <Link
-              to="/shop"
-              aria-label="Shop the Rachel Paradise collection"
-              className="mx-auto block h-full w-[68%] overflow-hidden rounded-2xl border-4 border-white bg-white shadow-[0_18px_40px_rgba(90,20,50,0.2)] transition-transform duration-500 hover:-translate-y-1"
-            >
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.75rem] border-2 border-gold/80 bg-white shadow-[0_18px_48px_rgba(90,20,50,0.12)]">
+          <div className="grid md:grid-cols-[0.85fr_1.15fr]">
+            <div className="relative h-[18rem] overflow-hidden sm:h-[24rem] md:h-auto md:min-h-[34rem]">
               <img
                 src={HERO_PORTRAIT.image}
                 alt={HERO_PORTRAIT.name}
-                className="size-full object-cover object-[center_35%]"
-                loading="eager"
+                className="size-full object-cover object-[center_18%]"
+                fetchPriority="high"
               />
-            </Link>
+              <div className="absolute inset-0 bg-gradient-to-t from-plum/45 via-transparent to-white/10" />
+              <span className="absolute bottom-4 left-4 rounded-full border border-white/60 bg-white/85 px-4 py-2 text-xs font-semibold tracking-wide text-plum shadow-sm">
+                Rachel Paradise · Madurai
+              </span>
+            </div>
+            <div className="relative flex flex-col items-center justify-center px-5 py-8 text-center sm:px-8 sm:py-10 lg:px-14">
+              <Sparkles
+                aria-hidden="true"
+                className="absolute right-5 top-5 size-8 text-gold/70 sm:right-8 sm:top-8 sm:size-10"
+              />
+              <p className="font-serif text-xl italic text-plum sm:text-2xl">
+                Welcome to
+              </p>
+              <h1
+                id="home-hero-title"
+                className="mt-1 font-script text-[clamp(2.5rem,6vw,5.25rem)] leading-[1.05] tracking-tight text-[#741342]"
+              >
+                {siteConfig.name}
+              </h1>
+              <div className="my-4 flex w-full max-w-sm items-center gap-3 text-gold">
+                <span className="h-px flex-1 bg-gold/70" />
+                <Heart
+                  aria-hidden="true"
+                  className="size-8 fill-blush text-gold"
+                />
+                <span className="h-px flex-1 bg-gold/70" />
+              </div>
+              <p className="flex items-center gap-2 font-script text-2xl text-plum sm:text-3xl">
+                Handmade with Love
+                <Heart
+                  aria-hidden="true"
+                  className="size-7 fill-burgundy text-burgundy sm:size-8"
+                />
+              </p>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-foreground/75 sm:text-base">
+                {siteConfig.description}
+              </p>
+              <ul className="mt-7 grid w-full max-w-xl grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-gold/40">
+                {HERO_FEATURES.map(({ label, icon: Icon }) => (
+                  <li
+                    key={label}
+                    className="flex flex-col items-center gap-2 px-2 text-center text-[10px] font-semibold uppercase leading-tight tracking-wide text-plum sm:px-3"
+                  >
+                    <span className="flex size-11 items-center justify-center rounded-full border border-gold/60 bg-white text-plum shadow-sm">
+                      <Icon aria-hidden="true" className="size-5" />
+                    </span>
+                    <span className="max-w-[6rem]">{label}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
+                <Link
+                  to="/shop"
+                  className="inline-flex w-full items-center justify-center bg-burgundy px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90 sm:w-auto sm:px-8 sm:tracking-[0.15em]"
+                >
+                  Shop Now
+                </Link>
+                <Link
+                  to="/customize"
+                  className="inline-flex w-full items-center justify-center border-2 border-burgundy px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-burgundy transition-colors hover:bg-burgundy/5 sm:w-auto sm:px-8 sm:tracking-[0.15em]"
+                >
+                  Customize Your Jewelry
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
