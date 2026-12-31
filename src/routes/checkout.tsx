@@ -34,7 +34,12 @@ import {
 } from "@/lib/payment-receipt-ocr";
 import { buildPageHead } from "@/lib/seo";
 import { getAccountProfile } from "@/server/profile";
-import { createUpiPayment, reportUpiPayment } from "@/server/payment";
+import {
+  createRazorpayOrder,
+  createUpiPayment,
+  reportUpiPayment,
+  verifyRazorpayPayment,
+} from "@/server/payment";
 import { cn } from "@/lib/utils";
 import { migrateStorageKeys } from "@/lib/storage-migration";
 
@@ -59,6 +64,59 @@ function StepBadge({ step }: { step: number }) {
 
 type ShippingField = "fullName" | "street" | "city" | "zip" | "phone";
 
+/**
+ * Which payment flow checkout uses. "razorpay" = Razorpay Checkout (UPI apps,
+ * cards, netbanking, wallets; confirmed automatically). "upi" = the older UPI
+ * QR + payment-screenshot flow, kept here switched off; set this back to
+ * "upi" to bring it back.
+ */
+const PAYMENT_METHOD: "razorpay" | "upi" = "razorpay";
+
+const RAZORPAY_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
+
+type RazorpaySuccess = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
+type RazorpayInstance = {
+  open: () => void;
+  on: (
+    event: "payment.failed",
+    handler: (response: { error?: { description?: string } }) => void,
+  ) => void;
+};
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+let razorpayScriptPromise: Promise<void> | null = null;
+
+function loadRazorpayScript() {
+  if (window.Razorpay) return Promise.resolve();
+  razorpayScriptPromise ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SCRIPT;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      razorpayScriptPromise = null;
+      script.remove();
+      reject(
+        new ShownPaymentError(
+          "Couldn't load the payment window. Check your connection and try again.",
+        ),
+      );
+    };
+    document.body.appendChild(script);
+  });
+  return razorpayScriptPromise;
+}
+
 type MobilePlatform = "android" | "ios" | null;
 
 function detectMobilePlatform(): MobilePlatform {
@@ -70,7 +128,8 @@ function detectMobilePlatform(): MobilePlatform {
       userAgentData?: { mobile?: boolean; platform?: string };
     }
   ).userAgentData;
-  if (uaData?.mobile && /android/i.test(uaData.platform ?? "")) return "android";
+  if (uaData?.mobile && /android/i.test(uaData.platform ?? ""))
+    return "android";
   // iPadOS reports itself as a Mac, so also check for a touch screen.
   if (
     /iPhone|iPad|iPod/i.test(ua) ||
@@ -211,10 +270,7 @@ function isCheckoutDraft(value: unknown): value is CheckoutDraft {
   );
 }
 
-function getCartFingerprint(
-  items: CartItem[],
-  delivery: CourierMethod,
-) {
+function getCartFingerprint(items: CartItem[], delivery: CourierMethod) {
   return JSON.stringify({
     delivery,
     items: items
@@ -224,8 +280,7 @@ function getCartFingerprint(
         size: item.size,
         colorId: item.colorId,
         linePrice: item.linePrice,
-        weightGrams:
-          item.product.weightGrams ?? DEFAULT_PRODUCT_WEIGHT_GRAMS,
+        weightGrams: item.product.weightGrams ?? DEFAULT_PRODUCT_WEIGHT_GRAMS,
       }))
       .sort(
         (a, b) =>
@@ -236,15 +291,21 @@ function getCartFingerprint(
   });
 }
 
+/** A payment error whose message is shown to the customer as written. */
+class ShownPaymentError extends Error {}
+
 const CHECKOUT_ERROR_MESSAGES: Record<string, string> = {
+  "Online payment is not configured yet.":
+    "Online payment isn't available right now. Please try again later.",
+  "The payment service is unavailable. Please try again.":
+    "The payment service is unavailable. Please try again in a moment.",
   "Sign in again before starting payment.":
     "Your session has expired. Sign in again before placing your order.",
   "The signed-in customer does not match this checkout.":
     "Your session has changed. Sign in again before placing your order.",
   "A complete shipping address is required.":
     "Enter your complete delivery address to continue.",
-  "Order amount must be at least ₹1.":
-    "Your order total must be at least ₹1.",
+  "Order amount must be at least ₹1.": "Your order total must be at least ₹1.",
   "Enter a valid email address.": "Check the email address on your account.",
   [INDIAN_MOBILE_ERROR]: INDIAN_MOBILE_ERROR,
   "A product in this checkout is no longer available.":
@@ -280,6 +341,7 @@ const CHECKOUT_ERROR_MESSAGES: Record<string, string> = {
 };
 
 function getCheckoutErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ShownPaymentError) return error.message;
   if (error instanceof Error) {
     return CHECKOUT_ERROR_MESSAGES[error.message] ?? fallback;
   }
@@ -513,8 +575,7 @@ function CheckoutPage() {
     items.map((item) => ({
       linePrice: item.linePrice,
       quantity: item.quantity,
-      weightGrams:
-        item.product.weightGrams ?? DEFAULT_PRODUCT_WEIGHT_GRAMS,
+      weightGrams: item.product.weightGrams ?? DEFAULT_PRODUCT_WEIGHT_GRAMS,
     })),
     delivery,
   );
@@ -665,8 +726,7 @@ function CheckoutPage() {
         quantity: item.quantity,
         linePrice: item.linePrice,
         productId: item.product.id,
-        weightGrams:
-          item.product.weightGrams ?? DEFAULT_PRODUCT_WEIGHT_GRAMS,
+        weightGrams: item.product.weightGrams ?? DEFAULT_PRODUCT_WEIGHT_GRAMS,
       }));
 
       const completeDemoOrder = async () => {
@@ -694,33 +754,89 @@ function CheckoutPage() {
         return;
       }
 
-      const payment = await createUpiPayment({
-        data: {
-          orderNumber,
-          customer: {
-            userId: clientUser.id,
-            name: fullName.trim(),
-            email: clientUser.email,
-            phone: normalizedPhone,
-            isGuest: false,
-          },
-          shippingAddress: {
-            street: street.trim(),
-            city: city.trim(),
-            zip: zip.trim(),
-          },
-          deliveryMethod: delivery,
-          deliveryLabel: getDeliveryLabel(delivery),
-          estimatedDelivery: getEstimatedDelivery(delivery),
-          subtotal,
-          shipping,
-          processingFee,
-          shipmentWeightGrams,
-          tax,
-          total,
-          items: orderItems,
+      const checkoutOrder: Parameters<typeof createUpiPayment>[0]["data"] = {
+        orderNumber,
+        customer: {
+          userId: clientUser.id,
+          name: fullName.trim(),
+          email: clientUser.email,
+          phone: normalizedPhone,
+          isGuest: false,
         },
-      });
+        shippingAddress: {
+          street: street.trim(),
+          city: city.trim(),
+          zip: zip.trim(),
+        },
+        deliveryMethod: delivery,
+        deliveryLabel: getDeliveryLabel(delivery),
+        estimatedDelivery: getEstimatedDelivery(delivery),
+        subtotal,
+        shipping,
+        processingFee,
+        shipmentWeightGrams,
+        tax,
+        total,
+        items: orderItems,
+      };
+
+      if (PAYMENT_METHOD === "razorpay") {
+        await loadRazorpayScript();
+        const rzpOrder = await createRazorpayOrder({ data: checkoutOrder });
+        await new Promise<void>((resolve, reject) => {
+          if (!window.Razorpay) {
+            reject(new Error("Couldn't open the payment window."));
+            return;
+          }
+          const checkout = new window.Razorpay({
+            key: rzpOrder.keyId,
+            order_id: rzpOrder.razorpayOrderId,
+            amount: rzpOrder.amountPaise,
+            currency: rzpOrder.currency,
+            name: siteConfig.brandName,
+            description: `Order ${rzpOrder.orderNumber}`,
+            prefill: rzpOrder.prefill,
+            notes: { orderNumber: rzpOrder.orderNumber },
+            theme: { color: "#a8104f" },
+            modal: {
+              confirm_close: true,
+              ondismiss: () => reject(new Error("Payment cancelled.")),
+            },
+            handler: (response: RazorpaySuccess) => {
+              void (async () => {
+                try {
+                  const order = await verifyRazorpayPayment({
+                    data: {
+                      razorpayOrderId: response.razorpay_order_id,
+                      razorpayPaymentId: response.razorpay_payment_id,
+                      razorpaySignature: response.razorpay_signature,
+                    },
+                  });
+                  saveConfirmedOrder({ ...order, paymentStatus: "paid" });
+                  clearSavedCheckout();
+                  clearCart();
+                  window.location.assign("/checkout/success");
+                  resolve();
+                } catch (verifyError) {
+                  reject(
+                    new ShownPaymentError(
+                      `${verifyError instanceof Error ? verifyError.message : "We couldn't confirm your payment."} Your payment ID is ${response.razorpay_payment_id} — please send it to us so we can confirm your order.`,
+                    ),
+                  );
+                }
+              })();
+            },
+          });
+          checkout.on("payment.failed", () => {
+            // Razorpay shows the failure and lets the customer retry inside
+            // its own window, so nothing to do here.
+          });
+          checkout.open();
+        });
+        return;
+      }
+
+      const payment = await createUpiPayment({ data: checkoutOrder });
       setPaymentCartFingerprint(getCartFingerprint(items, delivery));
       setUpiPayment(payment);
       // On Android, open the system list of every installed UPI app. iPhones
@@ -1095,32 +1211,57 @@ function CheckoutPage() {
                   Payment Method
                 </h2>
               </div>
-              <div className="mt-6 rounded-xl border border-burgundy/20 bg-white p-5">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      UPI QR Payment
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {mobilePlatform
-                        ? "Pay with Google Pay, PhonePe, Paytm or any UPI app on this phone."
-                        : "Scan the one-time QR code using any UPI app."}
-                    </p>
+              {PAYMENT_METHOD === "razorpay" ? (
+                <div className="mt-6 rounded-xl border border-burgundy/20 bg-white p-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        Pay online with Razorpay
+                      </p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        UPI (Google Pay, PhonePe, Paytm and more), cards,
+                        netbanking and wallets.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-burgundy">
+                      <Lock className="size-3.5" />
+                      Secure
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-burgundy">
-                    <Lock className="size-3.5" />
-                    Secure
-                  </div>
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Your order is confirmed as soon as the payment succeeds.
+                    Card and bank details are handled by Razorpay and never
+                    reach our site.
+                  </p>
                 </div>
-                <p className="mt-4 text-xs text-muted-foreground">
-                  Upload your payment screenshot to read its amount, order
-                  reference, UTR, status, time, and payer/payee details. OCR
-                  only assists the report; payment still needs a manual
-                  bank-record check.
-                </p>
-              </div>
+              ) : (
+                <div className="mt-6 rounded-xl border border-burgundy/20 bg-white p-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        UPI QR Payment
+                      </p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {mobilePlatform
+                          ? "Pay with Google Pay, PhonePe, Paytm or any UPI app on this phone."
+                          : "Scan the one-time QR code using any UPI app."}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-burgundy">
+                      <Lock className="size-3.5" />
+                      Secure
+                    </div>
+                  </div>
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Upload your payment screenshot to read its amount, order
+                    reference, UTR, status, time, and payer/payee details. OCR
+                    only assists the report; payment still needs a manual
+                    bank-record check.
+                  </p>
+                </div>
+              )}
 
-              {upiPayment ? (
+              {PAYMENT_METHOD === "upi" && upiPayment ? (
                 <div className="mt-5 rounded-xl border border-border bg-white p-5 text-center">
                   <p className="font-semibold text-foreground">
                     Pay {formatPrice(Number(upiPayment.amount))}
@@ -1130,7 +1271,11 @@ function CheckoutPage() {
                   </p>
                   {(!mobilePlatform || showQrOnMobile) && (
                     <div className="mx-auto mt-4 w-fit rounded-xl border border-border bg-white p-3">
-                      <QRCodeSVG value={upiPayment.upiUri} size={220} level="M" />
+                      <QRCodeSVG
+                        value={upiPayment.upiUri}
+                        size={220}
+                        level="M"
+                      />
                     </div>
                   )}
                   {mobilePlatform && (
@@ -1196,14 +1341,15 @@ function CheckoutPage() {
                     }}
                     className="mt-3 text-xs font-semibold text-burgundy underline underline-offset-2"
                   >
-                    {upiIdCopied ? "UPI ID copied" : `Copy UPI ID (${upiPayment.upiId})`}
+                    {upiIdCopied
+                      ? "UPI ID copied"
+                      : `Copy UPI ID (${upiPayment.upiId})`}
                   </button>
                   {mobilePlatform && (
                     <p className="mt-3 text-left text-xs leading-relaxed text-muted-foreground">
                       If an app doesn&apos;t open or shows an error, try another
-                      app, or pay{" "}
-                      {formatPrice(Number(upiPayment.amount))} to the UPI ID
-                      above.
+                      app, or pay {formatPrice(Number(upiPayment.amount))} to
+                      the UPI ID above.
                     </p>
                   )}
                   <p className="mt-4 text-left text-xs leading-relaxed text-muted-foreground">
@@ -1251,7 +1397,8 @@ function CheckoutPage() {
                         {receiptOcr.transactionReference ?? "Not found"}
                       </p>
                       <p className="mt-1">
-                        Detected status: {receiptOcr.paymentStatus ?? "Not found"}
+                        Detected status:{" "}
+                        {receiptOcr.paymentStatus ?? "Not found"}
                       </p>
                     </div>
                   ) : null}
@@ -1360,7 +1507,12 @@ function CheckoutPage() {
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">
-                  Shipping ({deliveryOptions.find((option) => option.id === delivery)?.label})
+                  Shipping (
+                  {
+                    deliveryOptions.find((option) => option.id === delivery)
+                      ?.label
+                  }
+                  )
                 </dt>
                 <dd className="font-medium">
                   <Price amount={shipping} />
@@ -1394,21 +1546,27 @@ function CheckoutPage() {
 
             <button
               type="button"
-              disabled={isPaying || Boolean(upiPayment)}
+              disabled={
+                isPaying || (PAYMENT_METHOD === "upi" && Boolean(upiPayment))
+              }
               onClick={handlePlaceOrder}
               className="mt-6 flex w-full items-center justify-center bg-burgundy py-4 text-xs font-bold uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {isPaying
-                ? mobilePlatform
+              {PAYMENT_METHOD === "razorpay"
+                ? isPaying
                   ? "Opening payment…"
-                  : "Preparing QR…"
-                : upiPayment
+                  : `Pay ${formatPrice(total)}`
+                : isPaying
                   ? mobilePlatform
-                    ? "Payment started"
-                    : "QR ready"
-                  : mobilePlatform
-                    ? "Place Order & Pay with UPI"
-                    : "Place Order"}
+                    ? "Opening payment…"
+                    : "Preparing QR…"
+                  : upiPayment
+                    ? mobilePlatform
+                      ? "Payment started"
+                      : "QR ready"
+                    : mobilePlatform
+                      ? "Place Order & Pay with UPI"
+                      : "Place Order"}
             </button>
             <p className="mt-4 text-center text-xs text-muted-foreground">
               By placing an order, you agree to our Terms and Privacy Policy.

@@ -125,7 +125,7 @@ function assertOrderInput(data: CreateOrderInput) {
   }
 }
 
-async function prepareOrderInput(
+export async function prepareOrderInput(
   data: CreateOrderInput,
 ): Promise<CreateOrderInput> {
   assertOrderInput(data);
@@ -234,7 +234,7 @@ async function prepareOrderInput(
   };
 }
 
-function parseOrderPayload(payload: PaymentIntentRow["order_payload"]) {
+export function parseOrderPayload(payload: PaymentIntentRow["order_payload"]) {
   const data = typeof payload === "string" ? JSON.parse(payload) : payload;
   assertOrderInput(data);
   return data;
@@ -293,7 +293,7 @@ function normalizeOcrResult(value: unknown): PaymentReceiptOcrResult {
   };
 }
 
-function toConfirmedOrder(
+export function toConfirmedOrder(
   order: Awaited<ReturnType<typeof createOrderImpl>>,
 ): ConfirmedOrder {
   return {

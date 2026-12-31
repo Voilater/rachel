@@ -26,3 +26,25 @@ export const getUpiPaymentReport = createServerFn({ method: "POST" })
     const { getUpiPaymentReportImpl } = await import("@/server/payment.server");
     return getUpiPaymentReportImpl(data);
   });
+
+export const createRazorpayOrder = createServerFn({ method: "POST" })
+  .validator((data: CreateOrderInput) => data)
+  .handler(async ({ data }) => {
+    const { createRazorpayOrderImpl } =
+      await import("@/server/razorpay.server");
+    return createRazorpayOrderImpl(data);
+  });
+
+export const verifyRazorpayPayment = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      razorpayOrderId: string;
+      razorpayPaymentId: string;
+      razorpaySignature: string;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const { verifyRazorpayPaymentImpl } =
+      await import("@/server/razorpay.server");
+    return verifyRazorpayPaymentImpl(data);
+  });
