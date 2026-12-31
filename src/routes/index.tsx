@@ -66,6 +66,7 @@ const CATEGORY_COVER_IMAGES: Record<string, string> = {
   "Glass beads": "/images/category-glass-beads.webp",
   Earrings: "/images/category-earrings.webp",
   Chain: "/images/category-chain.webp",
+  Bracelets: "/images/category-bracelets.webp",
 };
 // Order of the "Top Categories" cards on the homepage.
 const HOME_CATEGORY_ORDER = [
