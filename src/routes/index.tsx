@@ -31,7 +31,6 @@ const BRAND_PROMISES = [
   "Handcrafted with love",
   "Secure checkout",
   "Shipping across India",
-  "Made in Madurai",
   "Custom jewellery available",
 ];
 const CUSTOMER_REVIEW_IMAGES = Array.from(
