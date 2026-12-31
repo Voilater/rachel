@@ -8,10 +8,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { emptyShopFilters } from "@/lib/shop-filters";
 import { toInventoryItem } from "@/lib/inventory-store";
-import {
-  DEFAULT_SHOP_CATEGORIES,
-  normalizeShopCategory,
-} from "@/lib/shop-categories";
+import { normalizeShopCategory } from "@/lib/shop-categories";
 import { staticInventoryItems } from "@/lib/static-catalog";
 import { getStaticReelViews } from "@/lib/static-reel-views";
 import { isStaticSite } from "@/lib/static-site";
@@ -52,8 +49,22 @@ const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
   "Fancy beads": "/images/hero-feature-3.png",
   Earrings: "/images/butterfly-invisible-chain-earrings.png",
   "Anti tarnish": "/images/red-ad-stone-invisible-chain.png",
+  "Glass beads": "/images/hero-feature-2.png",
   Custom: "/images/name-bracelet.png",
 };
+// Order of the "Top Categories" cards on the homepage.
+const HOME_CATEGORY_ORDER = [
+  "Beads",
+  "Charms",
+  "Raw materials",
+  "Fancy beads",
+  "Miniature",
+  "Anti tarnish",
+  "Glass beads",
+  "Bracelets",
+  "Chain",
+  "Earrings",
+] as const;
 
 const homeFaqs = [
   {
@@ -206,7 +217,7 @@ function HomePage() {
       ...recommendedProducts,
       ...beadProducts,
     ];
-    return DEFAULT_SHOP_CATEGORIES.map((category) => ({
+    return HOME_CATEGORY_ORDER.map((category) => ({
       category,
       image:
         products.find(

@@ -11,6 +11,7 @@ export const DEFAULT_SHOP_CATEGORIES = [
   "Fancy beads",
   "Earrings",
   "Anti tarnish",
+  "Glass beads",
   "Custom",
 ] as const;
 
@@ -28,6 +29,7 @@ export const LEGACY_CATEGORY_MAP: Record<string, ShopCategory> = {
   Earring: "Earrings",
   Bead: "Beads",
   "Fancy bead": "Fancy beads",
+  "Glass bead": "Glass beads",
   "Raw material": "Raw materials",
 };
 
