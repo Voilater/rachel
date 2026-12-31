@@ -551,7 +551,7 @@ export function HeroBanner() {
         <div className="relative flex h-[26rem] items-end justify-center sm:h-[32rem] md:order-1 md:h-auto">
           <img
             src={PORTRAIT_CUTOUT}
-            alt="Rachel, founder of Rachel Paradise"
+            alt="Saranya Rachel, founder of Rachel Paradise"
             className="relative z-[1] h-full max-h-[40rem] w-auto object-contain object-bottom drop-shadow-[0_12px_24px_rgba(120,10,60,0.25)] md:absolute md:bottom-0 md:left-1/2 md:h-[96%] md:-translate-x-[42%]"
             fetchPriority="high"
             loading="eager"

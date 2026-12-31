@@ -386,13 +386,16 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Our Philosophy */}
-      <section className="bg-white py-16 md:py-24">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 md:px-8 lg:grid-cols-2 lg:items-center">
-          <div className="overflow-hidden rounded-2xl">
+      {/* About Us */}
+      <section
+        aria-labelledby="home-about-title"
+        className="bg-white py-16 md:py-24"
+      >
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 md:px-8 lg:grid-cols-2 lg:items-start">
+          <div className="lg:sticky lg:top-24">
             <img
               src={PHILOSOPHY_IMAGE}
-              alt="Rachel making handmade jewellery at the Rachel Paradise stall"
+              alt="Saranya Rachel making handmade jewellery at the Rachel Paradise stall"
               className="mx-auto aspect-[1179/1585] w-full max-w-lg rounded-2xl object-cover"
               loading="lazy"
               width={1179}
@@ -401,44 +404,82 @@ function HomePage() {
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-burgundy/70">
-              Our Philosophy
+              About Us – {siteConfig.brandName}
             </p>
-            <h2 className="mt-4 font-serif text-3xl leading-tight text-burgundy md:text-4xl lg:text-[2.5rem]">
-              Beyond Jewelry: A Celebration of Your Story
-            </h2>
-            <p className="mt-6 leading-relaxed text-muted-foreground">
-              At {siteConfig.brandName}, we believe that the most precious
-              jewelry is the one you helped create. Every bead is a choice,
-              every knot is a promise. Our artisans combine traditional
-              techniques with your unique vision to create heirlooms that are as
-              meaningful as they are beautiful.
-            </p>
-            <div className="mt-8 grid gap-8 sm:grid-cols-2">
-              <div>
-                <h3 className="font-serif text-xl text-burgundy">
-                  Ethically Sourced
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Every stone and metal is traced from mine to market with
-                  integrity.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-serif text-xl text-burgundy">
-                  Handcrafted
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  No mass production. Each piece is assembled by hand in our
-                  studio.
-                </p>
-              </div>
-            </div>
-            <Link
-              to="/philosophy"
-              className="mt-10 inline-flex bg-burgundy px-8 py-3.5 text-xs font-bold uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90"
+            <h2
+              id="home-about-title"
+              className="mt-4 font-serif text-3xl leading-tight text-burgundy md:text-4xl lg:text-[2.5rem]"
             >
-              Read Our Full Story
-            </Link>
+              A Dream Created with Love, Passion &amp; Determination ❤️
+            </h2>
+            <div className="mt-6 space-y-4 leading-relaxed text-muted-foreground">
+              <p>
+                Hello! I’m Saranya Rachel, the founder and creative mind behind{" "}
+                {siteConfig.brandName}, a handmade jewellery and accessories
+                brand.
+              </p>
+              <p>
+                My journey started with a simple dream and a passion for
+                creativity. For the past 2 years, I have been working with love
+                and dedication to turn that dream into a growing business.
+              </p>
+              <p>
+                As a woman entrepreneur, my journey has been filled with
+                learning, challenges, hard work, and countless little
+                achievements. Building something of my own was never just about
+                starting a business; it was about believing in myself, following
+                my passion, and proving that a woman’s dreams deserve a place in
+                this world.
+              </p>
+              <p>
+                At {siteConfig.brandName}, every product is thoughtfully created
+                and handmade with love, patience, and attention to detail. From
+                beautiful beaded jewellery to unique watches, bracelets,
+                necklaces, anklets, and customized accessories, every creation
+                carries a little piece of my creativity.
+              </p>
+              <p>
+                Over these two years, the love and support of our customers have
+                helped {siteConfig.brandName} grow into a beautiful community.
+                Completing 1,000+ orders and reaching customers across India is
+                one of the proudest parts of my journey.
+              </p>
+            </div>
+
+            <h3 className="mt-10 font-serif text-2xl text-burgundy">
+              My Vision
+            </h3>
+            <div className="mt-4 space-y-4 leading-relaxed text-muted-foreground">
+              <p>
+                My dream is to make {siteConfig.brandName} a trusted and loved
+                handmade brand, where creativity meets quality and
+                affordability.
+              </p>
+              <p>
+                I believe that even the smallest dream can grow into something
+                beautiful when we have the courage to start and the
+                determination to continue.
+              </p>
+              <p className="font-medium text-burgundy">
+                This is not just my business. This is my dream, my passion, and
+                my identity.
+              </p>
+              <p>Thank you for being a part of my journey.</p>
+            </div>
+
+            <div className="mt-8 border-l-2 border-burgundy/40 pl-5">
+              <p className="text-sm text-muted-foreground">With Love,</p>
+              <p className="mt-1 font-serif text-xl text-burgundy">
+                Saranya Rachel
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Founder &amp; Creative Designer, {siteConfig.brandName}
+              </p>
+            </div>
+
+            <p className="mt-8 rounded-2xl bg-blush-section px-6 py-4 text-center font-serif text-lg italic text-burgundy">
+              “Every Piece is Handmade with Love and Care Only.” ❤️
+            </p>
           </div>
         </div>
       </section>
