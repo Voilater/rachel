@@ -383,43 +383,6 @@ function GiftBox({ className }: { className: string }) {
   );
 }
 
-function Crown({ className }: { className: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 120 80"
-      className={`pointer-events-none ${className}`}
-    >
-      <path
-        d="M10 66 L4 18 L32 40 L60 6 L88 40 L116 18 L110 66Z"
-        fill="url(#rp-gold)"
-        stroke="#a06b12"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <rect
-        x="8"
-        y="62"
-        width="104"
-        height="12"
-        rx="3"
-        fill="url(#rp-gold)"
-        stroke="#a06b12"
-        strokeWidth="2"
-      />
-      <circle cx="4" cy="16" r="5" fill="url(#rp-pearl)" />
-      <circle cx="60" cy="5" r="5" fill="url(#rp-pearl)" />
-      <circle cx="116" cy="16" r="5" fill="url(#rp-pearl)" />
-      <circle cx="60" cy="44" r="6" fill="#d81b60" stroke="#fff" />
-      <circle cx="34" cy="52" r="4" fill="#d81b60" stroke="#fff" />
-      <circle cx="86" cy="52" r="4" fill="#d81b60" stroke="#fff" />
-      <circle cx="30" cy="68" r="2.5" fill="#fff" />
-      <circle cx="60" cy="68" r="2.5" fill="#fff" />
-      <circle cx="90" cy="68" r="2.5" fill="#fff" />
-    </svg>
-  );
-}
-
 function BrushStroke({ className }: { className: string }) {
   return (
     <svg
@@ -470,10 +433,6 @@ export function HeroBanner() {
       <div className="relative mx-auto grid max-w-[1400px] md:min-h-[38rem] md:grid-cols-[40%_60%] lg:min-h-[42rem]">
         {/* text */}
         <div className="relative z-10 flex flex-col items-center px-4 pb-6 pt-14 text-center sm:pt-16 md:order-2 md:items-center md:justify-center md:pb-14 md:pl-0 md:pr-[16%] md:pt-10">
-          <Heart
-            aria-hidden="true"
-            className="mb-[-0.5rem] ml-[30%] size-10 stroke-[2.2] text-[#b0124f] sm:size-12 md:size-14"
-          />
           <h1
             id="home-hero-title"
             className="flex flex-col items-center leading-none text-[#a8104f]"
@@ -492,7 +451,6 @@ export function HeroBanner() {
               <span className="h-[3px] w-[18%] rounded-full bg-gradient-to-l from-transparent to-[#b07a3c]" />
             </span>
             <span className="relative mt-[-0.15em] inline-block text-[clamp(4.2rem,9.6vw,9rem)] leading-[1]">
-              <Crown className="absolute -left-[0.62em] -top-[0.12em] w-[0.75em] -rotate-[18deg] drop-shadow-md" />
               <span
                 style={outlinedText(5, "0 10px 16px rgba(120,10,60,0.28)")}
               >
