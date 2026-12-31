@@ -81,14 +81,38 @@ function detectMobilePlatform(): MobilePlatform {
   return null;
 }
 
-/** Link that opens this UPI payment directly in Google Pay, or null on desktop. */
-function getGooglePayUrl(upiUri: string, platform: MobilePlatform) {
+const UPI_APPS = [
+  {
+    id: "gpay",
+    label: "Google Pay",
+    androidPackage: "com.google.android.apps.nbu.paisa.user",
+    iosPrefix: "gpay://upi/pay?",
+  },
+  {
+    id: "phonepe",
+    label: "PhonePe",
+    androidPackage: "com.phonepe.app",
+    iosPrefix: "phonepe://pay?",
+  },
+  {
+    id: "paytm",
+    label: "Paytm",
+    androidPackage: "net.one97.paytm",
+    iosPrefix: "paytmmp://pay?",
+  },
+] as const;
+
+/** Link that opens this UPI payment in one specific app. */
+function getUpiAppUrl(
+  upiUri: string,
+  platform: MobilePlatform,
+  app: (typeof UPI_APPS)[number],
+) {
   const params = upiUri.split("?")[1] ?? "";
   if (platform === "android") {
-    return `intent://pay?${params}#Intent;scheme=upi;package=com.google.android.apps.nbu.paisa.user;end`;
+    return `intent://pay?${params}#Intent;scheme=upi;package=${app.androidPackage};end`;
   }
-  if (platform === "ios") return `gpay://upi/pay?${params}`;
-  return null;
+  return `${app.iosPrefix}${params}`;
 }
 
 type UpiPayment = {
@@ -699,12 +723,19 @@ function CheckoutPage() {
       });
       setPaymentCartFingerprint(getCartFingerprint(items, delivery));
       setUpiPayment(payment);
-      // On phones, go straight to Google Pay. The QR, other-app link and UPI
-      // ID stay on the page in case Google Pay is missing or declines.
+      // On Android, open the system list of every installed UPI app. iPhones
+      // have no such list, so they get one button per app below instead.
       const platform = detectMobilePlatform();
       setMobilePlatform(platform);
-      const googlePayUrl = getGooglePayUrl(payment.upiUri, platform);
-      if (googlePayUrl) window.location.href = googlePayUrl;
+      if (platform === "android") {
+        window.location.href = payment.upiUri;
+      } else if (platform === "ios") {
+        requestAnimationFrame(() =>
+          document
+            .getElementById("upi-app-buttons")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        );
+      }
     } catch (err) {
       const message = getCheckoutErrorMessage(
         err,
@@ -1072,7 +1103,7 @@ function CheckoutPage() {
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {mobilePlatform
-                        ? "Tapping Place Order opens Google Pay. You can also scan the QR or use another UPI app."
+                        ? "Pay with Google Pay, PhonePe, Paytm or any UPI app on this phone."
                         : "Scan the one-time QR code using any UPI app."}
                     </p>
                   </div>
@@ -1103,22 +1134,46 @@ function CheckoutPage() {
                     </div>
                   )}
                   {mobilePlatform && (
-                    <div className="mt-4 flex flex-col gap-2">
-                      <a
-                        href={
-                          getGooglePayUrl(upiPayment.upiUri, mobilePlatform) ??
-                          upiPayment.upiUri
-                        }
-                        className="inline-flex items-center justify-center rounded-lg bg-burgundy px-5 py-3 text-xs font-bold uppercase tracking-wider text-white"
-                      >
-                        Pay with Google Pay
-                      </a>
-                      <a
-                        href={upiPayment.upiUri}
-                        className="inline-flex items-center justify-center rounded-lg border border-burgundy px-5 py-3 text-xs font-bold uppercase tracking-wider text-burgundy"
-                      >
-                        Pay with another UPI app
-                      </a>
+                    <div
+                      id="upi-app-buttons"
+                      className="mt-4 flex scroll-mt-24 flex-col gap-2"
+                    >
+                      {mobilePlatform === "android" && (
+                        <a
+                          href={upiPayment.upiUri}
+                          className="inline-flex items-center justify-center rounded-lg bg-burgundy px-5 py-3 text-xs font-bold uppercase tracking-wider text-white"
+                        >
+                          Choose UPI app to pay
+                        </a>
+                      )}
+                      <div className="grid grid-cols-3 gap-2">
+                        {UPI_APPS.map((app) => (
+                          <a
+                            key={app.id}
+                            href={getUpiAppUrl(
+                              upiPayment.upiUri,
+                              mobilePlatform,
+                              app,
+                            )}
+                            className={cn(
+                              "inline-flex items-center justify-center rounded-lg px-2 py-3 text-xs font-bold",
+                              mobilePlatform === "ios"
+                                ? "bg-burgundy text-white"
+                                : "border border-burgundy text-burgundy",
+                            )}
+                          >
+                            {app.label}
+                          </a>
+                        ))}
+                      </div>
+                      {mobilePlatform === "ios" && (
+                        <a
+                          href={upiPayment.upiUri}
+                          className="inline-flex items-center justify-center rounded-lg border border-burgundy px-5 py-3 text-xs font-bold uppercase tracking-wider text-burgundy"
+                        >
+                          Other UPI app
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => setShowQrOnMobile((shown) => !shown)}
@@ -1145,8 +1200,8 @@ function CheckoutPage() {
                   </button>
                   {mobilePlatform && (
                     <p className="mt-3 text-left text-xs leading-relaxed text-muted-foreground">
-                      If Google Pay didn&apos;t open or shows an error, use
-                      another UPI app, or pay{" "}
+                      If an app doesn&apos;t open or shows an error, try another
+                      app, or pay{" "}
                       {formatPrice(Number(upiPayment.amount))} to the UPI ID
                       above.
                     </p>
@@ -1345,14 +1400,14 @@ function CheckoutPage() {
             >
               {isPaying
                 ? mobilePlatform
-                  ? "Opening Google Pay…"
+                  ? "Opening payment…"
                   : "Preparing QR…"
                 : upiPayment
                   ? mobilePlatform
                     ? "Payment started"
                     : "QR ready"
                   : mobilePlatform
-                    ? "Place Order & Pay with GPay"
+                    ? "Place Order & Pay with UPI"
                     : "Place Order"}
             </button>
             <p className="mt-4 text-center text-xs text-muted-foreground">
