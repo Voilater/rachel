@@ -346,7 +346,7 @@ function ShopPage() {
 
               {totalPages > 1 && (
                 <nav
-                  className="mt-12 flex items-center justify-center gap-2"
+                  className="mt-12 flex flex-wrap items-center justify-center gap-1 sm:gap-2"
                   aria-label="Pagination"
                 >
                   <button
@@ -355,38 +355,45 @@ function ShopPage() {
                       setPage((current) => Math.max(1, current - 1))
                     }
                     disabled={page === 1 || loading}
-                    className="flex size-9 items-center justify-center rounded-full border border-border text-sm disabled:opacity-40"
+                    className="flex size-8 sm:size-9 items-center justify-center rounded-full border border-border text-sm disabled:opacity-40"
                     aria-label="Previous page"
                   >
                     ‹
                   </button>
-                  {Array.from(
-                    { length: totalPages },
-                    (_, index) => index + 1,
-                  ).map((number) => (
-                    <button
-                      key={number}
-                      type="button"
-                      onClick={() => setPage(number)}
-                      disabled={loading}
-                      className={cn(
-                        "flex size-9 items-center justify-center rounded-full text-sm font-medium transition-colors",
-                        page === number
-                          ? "bg-burgundy text-white"
-                          : "text-muted-foreground hover:text-burgundy",
-                      )}
-                      aria-current={page === number ? "page" : undefined}
-                    >
-                      {number}
-                    </button>
-                  ))}
+                  {getPageItems(page, totalPages).map((number, index) =>
+                    number === null ? (
+                      <span
+                        key={`gap-${index}`}
+                        className="flex size-8 sm:size-9 items-center justify-center text-sm text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={number}
+                        type="button"
+                        onClick={() => setPage(number)}
+                        disabled={loading}
+                        className={cn(
+                          "flex size-8 sm:size-9 items-center justify-center rounded-full text-sm font-medium transition-colors",
+                          page === number
+                            ? "bg-burgundy text-white"
+                            : "text-muted-foreground hover:text-burgundy",
+                        )}
+                        aria-current={page === number ? "page" : undefined}
+                      >
+                        {number}
+                      </button>
+                    ),
+                  )}
                   <button
                     type="button"
                     onClick={() =>
                       setPage((current) => Math.min(totalPages, current + 1))
                     }
                     disabled={page === totalPages || loading}
-                    className="flex size-9 items-center justify-center rounded-full border border-border text-sm disabled:opacity-40"
+                    className="flex size-8 sm:size-9 items-center justify-center rounded-full border border-border text-sm disabled:opacity-40"
                     aria-label="Next page"
                   >
                     ›
@@ -399,4 +406,25 @@ function ShopPage() {
       )}
     </PageLayout>
   );
+}
+
+/**
+ * Page numbers to show: the first and last page, and the pages next to the
+ * current one, with null where pages are skipped (shown as "…").
+ */
+function getPageItems(current: number, total: number): (number | null)[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total, current - 1, current, current + 1]);
+  if (current <= 3) [2, 3, 4].forEach((p) => pages.add(p));
+  if (current >= total - 2)
+    [total - 3, total - 2, total - 1].forEach((p) => pages.add(p));
+  const sorted = [...pages]
+    .filter((p) => p >= 1 && p <= total)
+    .sort((a, b) => a - b);
+  const items: (number | null)[] = [];
+  sorted.forEach((p, i) => {
+    if (i > 0 && p - sorted[i - 1] > 1) items.push(null);
+    items.push(p);
+  });
+  return items;
 }
