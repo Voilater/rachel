@@ -52,6 +52,11 @@ const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
   "Glass beads": "/images/hero-feature-2.png",
   Custom: "/images/name-bracelet.png",
 };
+// Fixed cover photos for "Top Categories" cards; these win over product photos.
+const CATEGORY_COVER_IMAGES: Record<string, string> = {
+  Beads: "/images/category-beads.webp",
+  Charms: "/images/category-charms.webp",
+};
 // Order of the "Top Categories" cards on the homepage.
 const HOME_CATEGORY_ORDER = [
   "Beads",
@@ -220,6 +225,7 @@ function HomePage() {
     return HOME_CATEGORY_ORDER.map((category) => ({
       category,
       image:
+        CATEGORY_COVER_IMAGES[category] ??
         products.find(
           (product) => normalizeShopCategory(product.category) === category,
         )?.image ??
