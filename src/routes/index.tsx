@@ -403,15 +403,15 @@ function HomePage() {
             />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-burgundy/70">
-              About Us – {siteConfig.brandName}
-            </p>
             <h2
               id="home-about-title"
-              className="mt-4 font-serif text-3xl leading-tight text-burgundy md:text-4xl lg:text-[2.5rem]"
+              className="font-serif text-3xl leading-tight text-burgundy md:text-4xl lg:text-[2.5rem]"
             >
-              A Dream Created with Love, Passion &amp; Determination ❤️
+              About Us – {siteConfig.brandName}
             </h2>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.25em] text-burgundy/70">
+              A Dream Created with Love, Passion &amp; Determination ❤️
+            </p>
             <div className="mt-6 space-y-4 leading-relaxed text-muted-foreground">
               <p>
                 Hello! I’m Saranya Rachel, the founder and creative mind behind{" "}
