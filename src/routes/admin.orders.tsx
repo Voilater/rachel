@@ -207,6 +207,8 @@ function OrderCard({
           <div className="flex -space-x-2 shrink-0">
             {order.items.slice(0, 3).map((item, i) => (
               <img
+                loading="lazy"
+                decoding="async"
                 key={`${item.name}-${i}`}
                 src={item.image}
                 alt=""
@@ -371,6 +373,8 @@ function OrderCard({
                 className="flex gap-3 rounded-lg bg-white p-3"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={item.image}
                   alt=""
                   className="size-12 rounded-lg object-cover"
@@ -653,6 +657,8 @@ function OrderDetailModal({
                 className="flex flex-col gap-3 rounded-xl border border-border p-3 sm:flex-row sm:items-start"
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={item.image}
                   alt=""
                   className="size-16 rounded-lg object-cover"

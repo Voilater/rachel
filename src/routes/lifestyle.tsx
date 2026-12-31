@@ -53,6 +53,8 @@ function LifestylePage() {
             >
               <div className="aspect-[6/5] overflow-hidden">
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={story.image}
                   alt={story.title}
                   className="size-full object-cover"

@@ -162,8 +162,103 @@ function validateProductImages(images: string[] | undefined) {
   }
 }
 
+async function requireAdmin() {
+  const { requireAdminSession } = await import(
+    "@/server/admin-session.server"
+  );
+  await requireAdminSession();
+}
+
+/**
+ * Columns for list views: product photos stored as data URLs are swapped for
+ * the /api/product-image URL, and the gallery is left out, so a page of
+ * products stays small.
+ */
+const LIST_COLUMNS = `
+  id, name, sku, category, price, stock, description,
+  CASE WHEN image LIKE 'data:image/%' THEN '' ELSE image END AS image,
+  image LIKE 'data:image/%' AS image_is_data_url,
+  UNIX_TIMESTAMP(updated_at) AS image_version,
+  rating, badge, featured, cart_price, cart_subtitle, weight_grams,
+  JSON_REMOVE(extra_json, '$.images') AS extra_json`;
+
+function productImageUrl(id: string, version: ProductRow["image_version"]) {
+  return `/api/product-image/${encodeURIComponent(id)}?v=${encodeURIComponent(String(version ?? 0))}`;
+}
+
+function mapListRow(row: ProductRow): DbProduct {
+  const product = mapProductRow(row);
+  return row.image_is_data_url
+    ? { ...product, image: productImageUrl(row.id, row.image_version) }
+    : product;
+}
+
+async function selectListRow(id: string) {
+  const row = await queryOne<ProductRow>(
+    `SELECT ${LIST_COLUMNS} FROM products WHERE id = ?`,
+    [id],
+  );
+  if (!row) throw new Error("Product not found.");
+  return mapListRow(row);
+}
+
+export const INVENTORY_PAGE_SIZE = 10;
+
+export const listInventoryPage = createServerFn({ method: "GET" })
+  .validator(
+    (data: { page: number; showAll?: boolean; query?: string }) => {
+      if (!Number.isSafeInteger(data.page) || data.page < 1) {
+        throw new Error("Invalid inventory page.");
+      }
+      return {
+        page: data.page,
+        showAll: Boolean(data.showAll),
+        query: (data.query ?? "").trim().slice(0, 100),
+      };
+    },
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const where = data.query ? "WHERE name LIKE ? OR sku LIKE ?" : "";
+    const like = `%${data.query.replace(/[\\%_]/g, "\\$&")}%`;
+    const params = data.query ? [like, like] : [];
+
+    const countRow = await queryOne<{ total: number }>(
+      `SELECT COUNT(*) AS total FROM products ${where}`,
+      params,
+    );
+    const total = Number(countRow?.total ?? 0);
+    const pageCount = Math.max(1, Math.ceil(total / INVENTORY_PAGE_SIZE));
+    const page = data.showAll ? 1 : Math.min(data.page, pageCount);
+    const limit = data.showAll
+      ? ""
+      : `LIMIT ${INVENTORY_PAGE_SIZE} OFFSET ${(page - 1) * INVENTORY_PAGE_SIZE}`;
+
+    const rows = await query<ProductRow>(
+      `SELECT ${LIST_COLUMNS} FROM products ${where}
+      ORDER BY created_at DESC, id ${limit}`,
+      params,
+    );
+    const meta = await query<{ sku: string; category: string }>(
+      "SELECT sku, category FROM products",
+    );
+
+    return {
+      products: rows.map(mapListRow),
+      total,
+      page,
+      pageCount,
+      pageSize: INVENTORY_PAGE_SIZE,
+      skus: meta.map((row) => row.sku),
+      categories: [
+        ...new Set(meta.map((row) => normalizeShopCategory(row.category))),
+      ],
+    };
+  });
+
 export const listProducts = createServerFn({ method: "GET" }).handler(
   async () => {
+    await requireAdmin();
     const rows = await query<ProductRow>(
       "SELECT * FROM products ORDER BY created_at DESC",
     );
@@ -317,6 +412,7 @@ export const getProductById = createServerFn({ method: "GET" })
 export const createProduct = createServerFn({ method: "POST" })
   .validator((data: ProductInput) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     validateProductWeight(data.weightGrams);
     validateProductImages(data.images);
     const id = data.id ?? slugify(data.name);
@@ -359,6 +455,7 @@ export const createProduct = createServerFn({ method: "POST" })
 export const updateProductById = createServerFn({ method: "POST" })
   .validator((data: { id: string; patch: Partial<ProductInput> }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     const existing = await queryOne<ProductRow>(
       "SELECT * FROM products WHERE id = ?",
       [data.id],
@@ -413,6 +510,7 @@ export const updateProductById = createServerFn({ method: "POST" })
 export const deleteProductById = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     await execute("DELETE FROM products WHERE id = ?", [data.id]);
     return { ok: true };
   });
@@ -420,14 +518,10 @@ export const deleteProductById = createServerFn({ method: "POST" })
 export const adjustProductStock = createServerFn({ method: "POST" })
   .validator((data: { id: string; delta: number }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     await execute(
       "UPDATE products SET stock = GREATEST(0, stock + ?) WHERE id = ?",
       [data.delta, data.id],
     );
-    const row = await queryOne<ProductRow>(
-      "SELECT * FROM products WHERE id = ?",
-      [data.id],
-    );
-    if (!row) throw new Error("Product not found.");
-    return mapProductRow(row);
+    return selectListRow(data.id);
   });

@@ -54,6 +54,8 @@ export function CartDrawer() {
               {items.map((item) => (
                 <li key={getCartItemKey(item)} className="flex gap-4">
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={item.product.image}
                     alt=""
                     className="size-16 rounded-lg object-cover"

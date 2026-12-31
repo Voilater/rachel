@@ -17,7 +17,8 @@ import {
   adjustProductStock,
   createProduct,
   deleteProductById,
-  listProducts,
+  getProductById,
+  listInventoryPage,
   updateProductById,
   type DbProduct,
 } from "@/server/products";
@@ -29,24 +30,39 @@ export interface InventoryItem extends ShopProduct {
 }
 
 interface InventoryContextValue {
+  /** The products on the current page (or every product when showAll). */
   products: InventoryItem[];
+  /** Number of products matching the search, across all pages. */
+  total: number;
+  page: number;
+  pageCount: number;
+  pageSize: number;
+  showAll: boolean;
+  search: string;
+  /** Every SKU in the catalog, for generating unique SKUs. */
+  skus: string[];
+  /** Every category used by a product. */
+  categories: string[];
   ready: boolean;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  getProduct: (id: string) => InventoryItem | undefined;
+  setPage: (page: number) => void;
+  setShowAll: (showAll: boolean) => void;
+  setSearch: (search: string) => void;
+  /** Loads one product in full (main image and gallery) for editing. */
+  loadProduct: (id: string) => Promise<InventoryItem | null>;
   addProduct: (
     input: Omit<InventoryItem, "id"> & { id?: string },
-  ) => Promise<InventoryItem>;
+  ) => Promise<void>;
   updateProduct: (id: string, patch: Partial<InventoryItem>) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
   adjustStock: (id: string, delta: number) => Promise<void>;
-  lowStockProducts: InventoryItem[];
-  totalStock: number;
-  inventoryValue: number;
 }
 
-const InventoryContext = createContext<InventoryContextValue | null>(null);
+const InventoryContext = createContext<
+  (InventoryContextValue & { start: () => void }) | null
+>(null);
 
 export function toInventoryItem(product: DbProduct): InventoryItem {
   return {
@@ -72,62 +88,131 @@ export function toInventoryItem(product: DbProduct): InventoryItem {
   };
 }
 
+type InventoryQuery = { page: number; showAll: boolean; search: string };
+
+function paginateStatic(q: InventoryQuery, pageSize: number) {
+  const term = q.search.trim().toLowerCase();
+  const matching = term
+    ? staticInventoryItems.filter(
+        (p) =>
+          p.name.toLowerCase().includes(term) ||
+          p.sku.toLowerCase().includes(term),
+      )
+    : staticInventoryItems;
+  const pageCount = Math.max(1, Math.ceil(matching.length / pageSize));
+  const page = q.showAll ? 1 : Math.min(q.page, pageCount);
+  return {
+    products: q.showAll
+      ? matching
+      : matching.slice((page - 1) * pageSize, page * pageSize),
+    total: matching.length,
+    page,
+    pageCount,
+    skus: staticInventoryItems.map((p) => p.sku),
+    categories: [...new Set(staticInventoryItems.map((p) => p.category))],
+  };
+}
+
+const STATIC_PAGE_SIZE = 10;
+
 export function InventoryProvider({ children }: { children: ReactNode }) {
   // Live ecommerce: products come from Admin/MySQL only — never static dummies.
-  const [products, setProducts] = useState<InventoryItem[]>(
-    isStaticSite ? staticInventoryItems : [],
-  );
-  const [ready, setReady] = useState(isStaticSite);
+  const [query, setQuery] = useState<InventoryQuery>({
+    page: 1,
+    showAll: false,
+    search: "",
+  });
+  const [products, setProducts] = useState<InventoryItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pageCount, setPageCount] = useState(1);
+  const [pageSize, setPageSize] = useState(STATIC_PAGE_SIZE);
+  const [skus, setSkus] = useState<string[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const loadingRequest = useRef<Promise<void> | null>(null);
+  const requestId = useRef(0);
+  const queryRef = useRef(query);
+  queryRef.current = query;
 
-  const refresh = useCallback(() => {
+  const load = useCallback(async (q: InventoryQuery) => {
+    const id = ++requestId.current;
     if (isStaticSite) {
-      setProducts(staticInventoryItems);
+      const result = paginateStatic(q, STATIC_PAGE_SIZE);
+      setProducts(result.products);
+      setTotal(result.total);
+      setPageCount(result.pageCount);
+      setSkus(result.skus);
+      setCategories(result.categories);
       setReady(true);
-      setLoading(false);
-      setError(null);
-      return Promise.resolve();
+      return;
     }
-    if (loadingRequest.current) return loadingRequest.current;
 
     setLoading(true);
     setError(null);
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    const request = (async () => {
-      try {
-        const rows = await Promise.race([
-          listProducts(),
-          new Promise<never>((_, reject) => {
-            timeoutId = setTimeout(
-              () => reject(new Error("Product request timed out.")),
-              30000,
-            );
-          }),
-        ]);
-        setProducts(rows.map(toInventoryItem));
-      } catch {
-        setError("We couldn't load inventory. Please try again.");
-      } finally {
-        if (timeoutId) clearTimeout(timeoutId);
+    try {
+      const result = await Promise.race([
+        listInventoryPage({
+          data: { page: q.page, showAll: q.showAll, query: q.search },
+        }),
+        new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(
+            () => reject(new Error("Product request timed out.")),
+            30000,
+          );
+        }),
+      ]);
+      if (id !== requestId.current) return; // a newer request superseded this one
+      setProducts(result.products.map(toInventoryItem));
+      setTotal(result.total);
+      setPageCount(result.pageCount);
+      setPageSize(result.pageSize);
+      setSkus(result.skus);
+      setCategories(result.categories);
+      if (result.page !== q.page && !q.showAll) {
+        setQuery((current) => ({ ...current, page: result.page }));
+      }
+    } catch (err) {
+      if (id !== requestId.current) return;
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        /sign-in|session/i.test(message)
+          ? message
+          : "We couldn't load inventory. Please try again.",
+      );
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+      if (id === requestId.current) {
         setLoading(false);
         setReady(true);
-        loadingRequest.current = null;
       }
-    })();
-    loadingRequest.current = request;
-    return request;
+    }
   }, []);
 
-  const getProduct = useCallback(
-    (id: string) => products.find((p) => p.id === id),
-    [products],
-  );
+  const refresh = useCallback(() => load(queryRef.current), [load]);
+
+  const setPage = useCallback((page: number) => {
+    setQuery((current) => ({ ...current, page: Math.max(1, page) }));
+  }, []);
+  const setShowAll = useCallback((showAll: boolean) => {
+    setQuery((current) => ({ ...current, showAll, page: 1 }));
+  }, []);
+  const setSearch = useCallback((search: string) => {
+    setQuery((current) => ({ ...current, search, page: 1 }));
+  }, []);
+
+  const loadProduct = useCallback(async (id: string) => {
+    if (isStaticSite) {
+      return staticInventoryItems.find((p) => p.id === id) ?? null;
+    }
+    const row = await getProductById({ data: { id } });
+    return row ? toInventoryItem(row) : null;
+  }, []);
 
   const addProduct = useCallback(
     async (input: Omit<InventoryItem, "id"> & { id?: string }) => {
-      const created = await createProduct({
+      await createProduct({
         data: {
           id: input.id,
           name: input.name,
@@ -146,16 +231,17 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           weightGrams: input.weightGrams,
         },
       });
-      const item = toInventoryItem(created);
-      setProducts((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
-      return item;
+      // New products sort first, so show page 1 with the search cleared.
+      const next = { ...queryRef.current, page: 1, search: "" };
+      setQuery(next);
+      await load(next);
     },
-    [],
+    [load],
   );
 
   const updateProduct = useCallback(
     async (id: string, patch: Partial<InventoryItem>) => {
-      const updated = await updateProductById({
+      await updateProductById({
         data: {
           id,
           patch: {
@@ -176,16 +262,18 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           },
         },
       });
-      const item = toInventoryItem(updated);
-      setProducts((prev) => prev.map((p) => (p.id === id ? item : p)));
+      await load(queryRef.current);
     },
-    [],
+    [load],
   );
 
-  const deleteProduct = useCallback(async (id: string) => {
-    await deleteProductById({ data: { id } });
-    setProducts((prev) => prev.filter((p) => p.id !== id));
-  }, []);
+  const deleteProduct = useCallback(
+    async (id: string) => {
+      await deleteProductById({ data: { id } });
+      await load(queryRef.current);
+    },
+    [load],
+  );
 
   const adjustStock = useCallback(async (id: string, delta: number) => {
     const updated = await adjustProductStock({ data: { id, delta } });
@@ -193,51 +281,64 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     setProducts((prev) => prev.map((p) => (p.id === id ? item : p)));
   }, []);
 
-  const lowStockProducts = useMemo(
-    () => products.filter((p) => p.stock > 0 && p.stock <= 5),
-    [products],
-  );
-
-  const totalStock = useMemo(
-    () => products.reduce((sum, p) => sum + p.stock, 0),
-    [products],
-  );
-
-  const inventoryValue = useMemo(
-    () => products.reduce((sum, p) => sum + p.price * p.stock, 0),
-    [products],
-  );
+  // Reload whenever the page, search or show-all choice changes (once the
+  // inventory page has asked for data).
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) void load(query);
+  }, [load, query]);
+  const start = useCallback(() => {
+    if (started.current) return;
+    started.current = true;
+    void load(queryRef.current);
+  }, [load]);
 
   const value = useMemo(
     () => ({
       products,
+      total,
+      page: query.page,
+      pageCount,
+      pageSize,
+      showAll: query.showAll,
+      search: query.search,
+      skus,
+      categories,
       ready,
       loading,
       error,
       refresh,
-      getProduct,
+      setPage,
+      setShowAll,
+      setSearch,
+      loadProduct,
       addProduct,
       updateProduct,
       deleteProduct,
       adjustStock,
-      lowStockProducts,
-      totalStock,
-      inventoryValue,
+      start,
     }),
     [
       products,
+      total,
+      query,
+      pageCount,
+      pageSize,
+      skus,
+      categories,
       ready,
       loading,
       error,
       refresh,
-      getProduct,
+      setPage,
+      setShowAll,
+      setSearch,
+      loadProduct,
       addProduct,
       updateProduct,
       deleteProduct,
       adjustStock,
-      lowStockProducts,
-      totalStock,
-      inventoryValue,
+      start,
     ],
   );
 
@@ -252,8 +353,9 @@ export function useInventory() {
   const ctx = useContext(InventoryContext);
   if (!ctx)
     throw new Error("useInventory must be used within InventoryProvider");
+  const { start } = ctx;
   useEffect(() => {
-    if (!ctx.ready && !ctx.loading) void ctx.refresh();
-  }, [ctx.ready, ctx.loading, ctx.refresh]);
+    start();
+  }, [start]);
   return ctx;
 }

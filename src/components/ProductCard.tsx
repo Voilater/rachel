@@ -57,27 +57,27 @@ export function ProductCard({ product }: ProductCardProps) {
           </span>
         )}
       </Link>
-      <div className="flex min-h-[11rem] flex-1 flex-col bg-blush-card px-4 py-5 md:min-h-[12rem] md:px-5 md:py-6">
+      <div className="flex flex-1 flex-col bg-blush-card px-3 py-3 sm:min-h-[11rem] sm:px-4 sm:py-5 md:min-h-[12rem] md:px-5 md:py-6">
         <div className="flex flex-1 flex-col">
           <Link
             to="/shop/$productId"
             params={{ productId: product.id }}
             className="flex flex-1 flex-col hover:opacity-90"
           >
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="font-serif text-lg leading-tight text-burgundy line-clamp-2 md:text-xl">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+              <h3 className="font-serif text-base leading-tight text-burgundy line-clamp-2 sm:text-lg md:text-xl">
                 {product.name}
               </h3>
-              <Price amount={product.price} emphasis className="shrink-0 text-lg md:text-xl" />
+              <Price amount={product.price} emphasis className="shrink-0 text-base sm:text-lg md:text-xl" />
             </div>
-            <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{product.description}</p>
+            <p className="mt-2 line-clamp-2 hidden text-sm text-muted-foreground sm:block">{product.description}</p>
           </Link>
         </div>
         <button
           type="button"
           onClick={handleAddToBag}
           className={cn(
-            "mt-4 flex h-11 shrink-0 w-full items-center justify-center rounded-lg text-xs font-bold uppercase tracking-[0.15em] transition-opacity hover:opacity-90",
+            "mt-3 flex h-10 shrink-0 w-full items-center justify-center rounded-lg text-[10px] font-bold uppercase tracking-[0.12em] sm:mt-4 sm:h-11 sm:text-xs sm:tracking-[0.15em] transition-opacity hover:opacity-90",
             isFeatured
               ? "bg-plum text-white"
               : "border-2 border-burgundy bg-transparent text-burgundy box-border",

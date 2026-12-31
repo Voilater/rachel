@@ -117,6 +117,8 @@ export function CustomizeForm({ product }: { product?: InventoryItem }) {
           </p>
           <div className="mt-4 flex gap-4">
             <img
+              loading="lazy"
+              decoding="async"
               src={product.image}
               alt=""
               className="size-20 rounded-xl object-cover md:size-24"

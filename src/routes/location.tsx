@@ -42,6 +42,8 @@ function LocationPage() {
         </div>
         <div className="mt-12 aspect-[16/9] overflow-hidden rounded-2xl bg-blush-section">
           <img
+            loading="lazy"
+            decoding="async"
             src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=600&fit=crop"
             alt="Rachel Paradise studio"
             className="size-full object-cover"

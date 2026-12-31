@@ -15,6 +15,8 @@ export function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
       </blockquote>
       <div className="mt-6 flex items-center gap-3">
         <img
+          loading="lazy"
+          decoding="async"
           src={testimonial.avatar}
           alt=""
           className="size-11 rounded-full object-cover"

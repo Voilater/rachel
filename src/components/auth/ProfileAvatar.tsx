@@ -15,6 +15,8 @@ export function ProfileAvatar({
   if (user?.image) {
     return (
       <img
+        loading="lazy"
+        decoding="async"
         src={user.image}
         alt={user.name}
         referrerPolicy="no-referrer"

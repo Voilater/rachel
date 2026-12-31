@@ -61,10 +61,22 @@ function isKnownCategory(value: string, options: string[]) {
 function AdminInventoryPage() {
   const {
     products,
+    total,
+    page,
+    pageCount,
+    pageSize,
+    showAll,
+    search,
+    skus,
+    categories: productCategories,
     ready,
     loading,
     error,
     refresh,
+    setPage,
+    setShowAll,
+    setSearch,
+    loadProduct,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -75,7 +87,9 @@ function AdminInventoryPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm);
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState(search);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [categories, setCategories] = useState<ShopCategory[]>([
     ...DEFAULT_SHOP_CATEGORIES,
   ]);
@@ -87,6 +101,13 @@ function AdminInventoryPage() {
     if (refreshOnEntry.current) void refresh();
   }, [refresh]);
 
+  // Search on the server, a moment after typing stops.
+  useEffect(() => {
+    if (searchInput === search) return;
+    const id = setTimeout(() => setSearch(searchInput), 300);
+    return () => clearTimeout(id);
+  }, [searchInput, search, setSearch]);
+
   useEffect(() => {
     let cancelled = false;
     void getShopCategoryOptions()
@@ -97,23 +118,32 @@ function AdminInventoryPage() {
     return () => {
       cancelled = true;
     };
-  }, [products]);
+  }, [productCategories]);
 
   const categoryOptions = useMemo(
     () =>
       mergeShopCategories(
         DEFAULT_SHOP_CATEGORIES,
         categories,
-        products.map((p) => p.category),
+        productCategories,
       ),
-    [categories, products],
+    [categories, productCategories],
   );
 
-  const filtered = products.filter(
-    (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.sku.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = products;
+  const firstShown = total === 0 ? 0 : showAll ? 1 : (page - 1) * pageSize + 1;
+  const lastShown = showAll ? total : Math.min(page * pageSize, total);
+
+  const runAction = async (action: () => Promise<void>) => {
+    setActionError(null);
+    try {
+      await action();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "That change could not be saved.",
+      );
+    }
+  };
 
   const openCreate = () => {
     setEditingId(null);
@@ -122,7 +152,25 @@ function AdminInventoryPage() {
     setShowForm(true);
   };
 
-  const openEdit = (product: InventoryItem) => {
+  const openEdit = async (listed: InventoryItem) => {
+    setActionError(null);
+    setOpeningId(listed.id);
+    let product: InventoryItem | null;
+    try {
+      product = await loadProduct(listed.id);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not open this product.",
+      );
+      return;
+    } finally {
+      setOpeningId(null);
+    }
+    if (!product) {
+      setActionError("This product no longer exists.");
+      void refresh();
+      return;
+    }
     const known = isKnownCategory(product.category, categoryOptions);
     setEditingId(product.id);
     setForm({
@@ -186,7 +234,7 @@ function AdminInventoryPage() {
           form.sku.trim() ||
           generateSku(
             form.name.trim(),
-            products.map((p) => p.sku),
+            skus,
           ),
         category,
         price,
@@ -222,7 +270,9 @@ function AdminInventoryPage() {
             Inventory
           </h1>
           <p className="mt-2 text-sm text-muted-foreground md:text-base">
-            {products.length} products in catalog
+            {search
+              ? `${total} products match “${search}”`
+              : `${total} products in catalog`}
           </p>
           {loading && (
             <p className="mt-1 text-sm text-muted-foreground" role="status">
@@ -260,10 +310,25 @@ function AdminInventoryPage() {
       <input
         type="search"
         placeholder="Search by name or SKU…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
         className="mt-6 w-full max-w-md rounded-lg border border-border px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-burgundy/20"
       />
+
+      {actionError && (
+        <p
+          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          role="alert"
+        >
+          {actionError}
+        </p>
+      )}
+
+      {ready && !loading && total === 0 && (
+        <p className="mt-6 rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
+          {search ? "No products match your search." : "No products yet."}
+        </p>
+      )}
 
       <div className="mt-6 space-y-4 md:hidden">
         {filtered.map((product) => (
@@ -275,6 +340,8 @@ function AdminInventoryPage() {
               <img
                 src={product.image}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="size-16 shrink-0 rounded-xl object-cover"
               />
               <div className="min-w-0 flex-1">
@@ -301,7 +368,9 @@ function AdminInventoryPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => adjustStock(product.id, -1)}
+                  onClick={() =>
+                    void runAction(() => adjustStock(product.id, -1))
+                  }
                   className="rounded border border-border p-1 hover:bg-blush-section"
                   aria-label="Decrease stock"
                 >
@@ -318,7 +387,9 @@ function AdminInventoryPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => adjustStock(product.id, 1)}
+                  onClick={() =>
+                    void runAction(() => adjustStock(product.id, 1))
+                  }
                   className="rounded border border-border p-1 hover:bg-blush-section"
                   aria-label="Increase stock"
                 >
@@ -329,15 +400,24 @@ function AdminInventoryPage() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => openEdit(product)}
+                  onClick={() => void openEdit(product)}
+                  disabled={openingId !== null}
                   className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-blush-section hover:text-burgundy"
-                  aria-label="Edit"
+                  aria-label={openingId === product.id ? "Opening…" : "Edit"}
                 >
                   <Pencil className="size-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => deleteProduct(product.id)}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Delete “${product.name}”? This cannot be undone.`,
+                      )
+                    ) {
+                      void runAction(() => deleteProduct(product.id));
+                    }
+                  }}
                   className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-red-50 hover:text-red-600"
                   aria-label="Delete"
                 >
@@ -370,6 +450,8 @@ function AdminInventoryPage() {
                     <img
                       src={product.image}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       className="size-10 rounded-lg object-cover"
                     />
                     <span className="font-medium">{product.name}</span>
@@ -385,7 +467,9 @@ function AdminInventoryPage() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => adjustStock(product.id, -1)}
+                      onClick={() =>
+                    void runAction(() => adjustStock(product.id, -1))
+                  }
                       className="rounded border border-border p-1 hover:bg-blush-section"
                       aria-label="Decrease stock"
                     >
@@ -402,7 +486,9 @@ function AdminInventoryPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => adjustStock(product.id, 1)}
+                      onClick={() =>
+                    void runAction(() => adjustStock(product.id, 1))
+                  }
                       className="rounded border border-border p-1 hover:bg-blush-section"
                       aria-label="Increase stock"
                     >
@@ -414,15 +500,24 @@ function AdminInventoryPage() {
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => openEdit(product)}
+                      onClick={() => void openEdit(product)}
+                  disabled={openingId !== null}
                       className="rounded-lg p-2 text-muted-foreground hover:bg-blush-section hover:text-burgundy"
-                      aria-label="Edit"
+                      aria-label={openingId === product.id ? "Opening…" : "Edit"}
                     >
                       <Pencil className="size-4" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteProduct(product.id)}
+                      onClick={() => {
+                    if (
+                      window.confirm(
+                        `Delete “${product.name}”? This cannot be undone.`,
+                      )
+                    ) {
+                      void runAction(() => deleteProduct(product.id));
+                    }
+                  }}
                       className="rounded-lg p-2 text-muted-foreground hover:bg-red-50 hover:text-red-600"
                       aria-label="Delete"
                     >
@@ -435,6 +530,52 @@ function AdminInventoryPage() {
           </tbody>
         </table>
       </div>
+
+      {total > 0 && (
+        <nav
+          aria-label="Inventory pages"
+          className="mt-6 flex flex-col items-center justify-between gap-3 sm:flex-row"
+        >
+          <p className="text-sm text-muted-foreground" role="status">
+            Showing {firstShown}–{lastShown} of {total}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {!showAll && pageCount > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPage(page - 1)}
+                  disabled={page <= 1 || loading}
+                  className="rounded-lg border border-border px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-blush-section disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <span className="px-2 text-sm text-muted-foreground">
+                  Page {page} of {pageCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPage(page + 1)}
+                  disabled={page >= pageCount || loading}
+                  className="rounded-lg border border-border px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-blush-section disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </>
+            )}
+            {(showAll || pageCount > 1) && (
+              <button
+                type="button"
+                onClick={() => setShowAll(!showAll)}
+                disabled={loading}
+                className="rounded-lg bg-burgundy px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-60"
+              >
+                {showAll ? `Show ${pageSize} per page` : `Show all ${total}`}
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">

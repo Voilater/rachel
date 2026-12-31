@@ -80,6 +80,8 @@ export function ProductGalleryField({
           {images.map((image, index) => (
             <li key={`${index}-${image.slice(0, 40)}`} className="relative">
               <img
+                loading="lazy"
+                decoding="async"
                 src={image}
                 alt={`Additional product image ${index + 1}`}
                 className="aspect-square w-full rounded-lg border border-border object-cover"

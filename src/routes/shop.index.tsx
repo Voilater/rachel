@@ -337,7 +337,7 @@ function ShopPage() {
                   No pieces match your filters. Try adjusting your selection.
                 </p>
               ) : (
-                <div className="grid auto-rows-fr gap-8 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid auto-rows-fr grid-cols-2 gap-x-3 gap-y-8 sm:gap-8 xl:grid-cols-3">
                   {pageItems.map((product) => (
                     <ShopProductCard key={product.id} product={product} />
                   ))}

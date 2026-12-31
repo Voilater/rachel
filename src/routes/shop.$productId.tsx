@@ -235,6 +235,8 @@ function ProductDetailPage() {
                   )}
                 >
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={src}
                     alt=""
                     className="aspect-square w-full object-cover"
@@ -418,7 +420,7 @@ function ProductDetailPage() {
               Recommendations couldn&apos;t be loaded right now.
             </p>
           )}
-          <div className="mt-10 grid auto-rows-fr items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid auto-rows-fr grid-cols-2 items-stretch gap-3 sm:gap-6 lg:grid-cols-4">
             {related.map((p, i) => (
               <div key={p.id} className="h-full">
                 <RecommendationCard product={p} featured={i === 0} />
@@ -445,6 +447,8 @@ function ProductDetailPage() {
       {/* Connect Us / Journal */}
       <section className="relative overflow-hidden">
         <img
+          loading="lazy"
+          decoding="async"
           src={JOURNAL_IMAGE}
           alt=""
           className="absolute inset-0 size-full object-cover"

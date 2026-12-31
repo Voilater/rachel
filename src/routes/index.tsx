@@ -336,7 +336,7 @@ function HomePage() {
               New pieces will appear here once added in Admin Inventory.
             </p>
           ) : (
-            <div className="mt-12 grid auto-rows-fr items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-8 grid auto-rows-fr grid-cols-2 items-stretch gap-3 sm:mt-12 sm:gap-6 lg:grid-cols-4">
               {trending.map((product) => (
                 <div key={product.id} className="h-full">
                   <ProductCard product={product} />
@@ -364,7 +364,7 @@ function HomePage() {
               Products will appear once they are in Admin Inventory.
             </p>
           ) : (
-            <div className="mt-12 grid auto-rows-fr items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-8 grid auto-rows-fr grid-cols-2 items-stretch gap-3 sm:mt-12 sm:gap-6 lg:grid-cols-4">
               {recommended.map((product) => (
                 <div key={`rec-${product.id}`} className="h-full">
                   <ProductCard product={product} />
@@ -559,6 +559,8 @@ function HomePage() {
                   <X aria-hidden="true" className="size-6" />
                 </button>
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={CUSTOMER_REVIEW_IMAGES[previewedReviewIndex]}
                   alt={`Customer review ${previewedReviewIndex + 1} preview`}
                   className="max-h-[88dvh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
@@ -572,6 +574,8 @@ function HomePage() {
       {/* Join the Journal */}
       <section className="relative overflow-hidden">
         <img
+          loading="lazy"
+          decoding="async"
           src={JOURNAL_IMAGE}
           alt=""
           className="absolute inset-0 size-full object-cover"

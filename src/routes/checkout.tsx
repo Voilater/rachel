@@ -1149,6 +1149,8 @@ function CheckoutPage() {
               {items.map((item) => (
                 <li key={getCartItemKey(item)} className="flex gap-3">
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={item.product.image}
                     alt=""
                     className="size-14 shrink-0 rounded-lg object-cover"

@@ -112,6 +112,8 @@ function CheckoutSuccessPage() {
               {order.items.map((item, index) => (
                 <li key={`${item.name}-${index}`} className="flex gap-4">
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={item.image}
                     alt=""
                     className="size-16 shrink-0 rounded-xl object-cover md:size-20"
@@ -244,6 +246,8 @@ function CheckoutSuccessPage() {
       {/* Connect Us */}
       <section className="relative overflow-hidden">
         <img
+          loading="lazy"
+          decoding="async"
           src={JOURNAL_IMAGE}
           alt=""
           className="absolute inset-0 size-full object-cover"

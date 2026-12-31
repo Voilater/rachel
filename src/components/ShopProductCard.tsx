@@ -30,41 +30,41 @@ export function ShopProductCard({ product }: { product: ShopProduct }) {
             loading="lazy"
           />
           <span
-            className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white/90 text-burgundy shadow-sm"
+            className="absolute right-2 top-2 flex size-8 sm:right-3 sm:top-3 sm:size-9 items-center justify-center rounded-full bg-white/90 text-burgundy shadow-sm"
             aria-hidden
           >
             <Heart className="size-4" />
           </span>
           {product.badge && (
-            <span className="absolute bottom-3 left-3 rounded-md bg-blush-card px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-burgundy">
+            <span className="absolute bottom-2 left-2 max-w-[60%] truncate rounded-md bg-blush-card px-2 py-1 text-[9px] sm:bottom-3 sm:left-3 sm:px-2.5 sm:text-[10px] font-bold uppercase tracking-wider text-burgundy">
               {product.badge}
             </span>
           )}
-          <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-xs font-medium shadow-sm">
+          <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[11px] sm:bottom-3 sm:right-3 sm:text-xs font-medium shadow-sm">
             <Star className="size-3 fill-burgundy text-burgundy" />
             {product.rating.toFixed(1)}
           </div>
         </div>
       </Link>
-      <div className="mt-4 flex flex-1 flex-col">
+      <div className="mt-3 flex flex-1 flex-col sm:mt-4">
         <Link
           to="/shop/$productId"
           params={{ productId: product.id }}
-          className="font-serif text-lg text-foreground line-clamp-2 hover:text-burgundy"
+          className="font-serif text-base leading-snug text-foreground line-clamp-2 hover:text-burgundy sm:text-lg"
         >
           {product.name}
         </Link>
-        <p className="mt-1">
-          <Price amount={product.price} className="text-base font-semibold" />
+        <p className="mb-3 mt-1 sm:mb-0">
+          <Price amount={product.price} className="text-sm font-semibold sm:text-base" />
         </p>
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 line-clamp-2 hidden text-sm leading-relaxed text-muted-foreground sm:block">
           {product.description}
         </p>
         <button
           type="button"
           onClick={handleAddToBag}
           className={cn(
-            "mt-4 flex h-11 w-full shrink-0 items-center justify-center rounded-lg text-xs font-bold uppercase tracking-[0.15em] transition-opacity hover:opacity-90",
+            "mt-auto flex h-10 w-full shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase tracking-[0.12em] sm:mt-4 sm:h-11 sm:text-xs sm:tracking-[0.15em] transition-opacity hover:opacity-90",
             product.featured
               ? "bg-plum text-white"
               : "box-border border-2 border-burgundy bg-transparent text-burgundy",

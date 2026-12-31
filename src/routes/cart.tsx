@@ -59,6 +59,8 @@ function CartPage() {
                   return (
                     <li key={key} className="flex gap-5 py-8 first:pt-0">
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={item.product.image}
                         alt=""
                         className="size-24 shrink-0 rounded-xl object-cover md:size-28"

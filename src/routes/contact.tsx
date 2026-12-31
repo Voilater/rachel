@@ -314,6 +314,8 @@ function ContactPage() {
           {gallery.map((item) => (
             <div key={item.id} className="overflow-hidden rounded-2xl bg-blush-section">
               <img
+                loading="lazy"
+                decoding="async"
                 src={item.image}
                 alt={item.alt}
                 className="aspect-square w-full object-cover"
@@ -325,7 +327,7 @@ function ContactPage() {
 
       {/* Connect Us */}
       <section className="relative overflow-hidden">
-        <img src={JOURNAL_IMAGE} alt="" className="absolute inset-0 size-full object-cover" />
+        <img loading="lazy" decoding="async" src={JOURNAL_IMAGE} alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px]" />
         <div className="relative mx-auto max-w-2xl px-4 py-20 text-center md:px-8 md:py-28">
           <h2 className="font-serif text-3xl text-burgundy md:text-4xl">Connect Us</h2>
