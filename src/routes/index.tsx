@@ -56,6 +56,11 @@ const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
 const CATEGORY_COVER_IMAGES: Record<string, string> = {
   Beads: "/images/category-beads.webp",
   Charms: "/images/category-charms.webp",
+  "Raw materials": "/images/category-raw-materials.webp",
+  "Fancy beads": "/images/category-fancy-beads.webp",
+  Miniature: "/images/category-miniature.webp",
+  "Anti tarnish": "/images/category-anti-tarnish.webp",
+  "Glass beads": "/images/category-glass-beads.webp",
 };
 // Order of the "Top Categories" cards on the homepage.
 const HOME_CATEGORY_ORDER = [
