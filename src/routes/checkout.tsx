@@ -1195,7 +1195,7 @@ function CheckoutPage() {
                         </p>
                         {isFreeShippingPromoActive() ? (
                           <p className="mt-1 text-xs font-semibold text-burgundy">
-                            Free shipping this week (New Year offer, 1–7
+                            Free shipping this week (New Year 2027 offer, 1–7
                             January).
                           </p>
                         ) : (
