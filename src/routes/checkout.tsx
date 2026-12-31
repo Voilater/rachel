@@ -59,6 +59,32 @@ function StepBadge({ step }: { step: number }) {
 
 type ShippingField = "fullName" | "street" | "city" | "zip" | "phone";
 
+type MobilePlatform = "android" | "ios" | null;
+
+function detectMobilePlatform(): MobilePlatform {
+  if (typeof navigator === "undefined") return null;
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return "android";
+  // iPadOS reports itself as a Mac, so also check for a touch screen.
+  if (
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+  ) {
+    return "ios";
+  }
+  return null;
+}
+
+/** Link that opens this UPI payment directly in Google Pay, or null on desktop. */
+function getGooglePayUrl(upiUri: string, platform: MobilePlatform) {
+  const params = upiUri.split("?")[1] ?? "";
+  if (platform === "android") {
+    return `intent://pay?${params}#Intent;scheme=upi;package=com.google.android.apps.nbu.paisa.user;end`;
+  }
+  if (platform === "ios") return `gpay://upi/pay?${params}`;
+  return null;
+}
+
 type UpiPayment = {
   paymentReference: string;
   orderNumber: string;
@@ -240,6 +266,11 @@ function CheckoutPage() {
   const [isPaying, setIsPaying] = useState(false);
   const [isReportingPayment, setIsReportingPayment] = useState(false);
   const [upiPayment, setUpiPayment] = useState<UpiPayment | null>(null);
+  const [mobilePlatform, setMobilePlatform] = useState<MobilePlatform>(null);
+  const [upiIdCopied, setUpiIdCopied] = useState(false);
+  useEffect(() => {
+    setMobilePlatform(detectMobilePlatform());
+  }, []);
   const [paymentCartFingerprint, setPaymentCartFingerprint] = useState<
     string | null
   >(null);
@@ -652,6 +683,10 @@ function CheckoutPage() {
       });
       setPaymentCartFingerprint(getCartFingerprint(items, delivery));
       setUpiPayment(payment);
+      // On phones, go straight to Google Pay. The QR, other-app link and UPI
+      // ID stay on the page in case Google Pay is missing or declines.
+      const googlePayUrl = getGooglePayUrl(payment.upiUri, mobilePlatform);
+      if (googlePayUrl) window.location.href = googlePayUrl;
     } catch (err) {
       const message = getCheckoutErrorMessage(
         err,
@@ -1018,7 +1053,9 @@ function CheckoutPage() {
                       UPI QR Payment
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Scan the one-time QR code using any UPI app.
+                      {mobilePlatform
+                        ? "Tapping Place Order opens Google Pay. You can also scan the QR or use another UPI app."
+                        : "Scan the one-time QR code using any UPI app."}
                     </p>
                   </div>
                   <div className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-burgundy">
@@ -1045,12 +1082,47 @@ function CheckoutPage() {
                   <div className="mx-auto mt-4 w-fit rounded-xl border border-border bg-white p-3">
                     <QRCodeSVG value={upiPayment.upiUri} size={220} level="M" />
                   </div>
-                  <a
-                    href={upiPayment.upiUri}
-                    className="mt-4 inline-flex rounded-lg bg-burgundy px-5 py-3 text-xs font-bold uppercase tracking-wider text-white md:hidden"
+                  {mobilePlatform && (
+                    <div className="mt-4 flex flex-col gap-2">
+                      <a
+                        href={
+                          getGooglePayUrl(upiPayment.upiUri, mobilePlatform) ??
+                          upiPayment.upiUri
+                        }
+                        className="inline-flex items-center justify-center rounded-lg bg-burgundy px-5 py-3 text-xs font-bold uppercase tracking-wider text-white"
+                      >
+                        Pay with Google Pay
+                      </a>
+                      <a
+                        href={upiPayment.upiUri}
+                        className="inline-flex items-center justify-center rounded-lg border border-burgundy px-5 py-3 text-xs font-bold uppercase tracking-wider text-burgundy"
+                      >
+                        Pay with another UPI app
+                      </a>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard
+                        ?.writeText(upiPayment.upiId)
+                        .then(() => {
+                          setUpiIdCopied(true);
+                          setTimeout(() => setUpiIdCopied(false), 2000);
+                        })
+                        .catch(() => {});
+                    }}
+                    className="mt-3 text-xs font-semibold text-burgundy underline underline-offset-2"
                   >
-                    Open UPI app
-                  </a>
+                    {upiIdCopied ? "UPI ID copied" : `Copy UPI ID (${upiPayment.upiId})`}
+                  </button>
+                  {mobilePlatform && (
+                    <p className="mt-3 text-left text-xs leading-relaxed text-muted-foreground">
+                      If Google Pay didn&apos;t open or shows an error, scan the
+                      QR code above or pay {formatPrice(Number(upiPayment.amount))}{" "}
+                      to the UPI ID from any UPI app.
+                    </p>
+                  )}
                   <p className="mt-4 text-left text-xs leading-relaxed text-muted-foreground">
                     Complete the payment in your UPI app, then upload its
                     successful receipt. Do not upload a screenshot that shows
@@ -1244,10 +1316,16 @@ function CheckoutPage() {
               className="mt-6 flex w-full items-center justify-center bg-burgundy py-4 text-xs font-bold uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {isPaying
-                ? "Preparing QR…"
+                ? mobilePlatform
+                  ? "Opening Google Pay…"
+                  : "Preparing QR…"
                 : upiPayment
-                  ? "QR ready"
-                  : "Place Order"}
+                  ? mobilePlatform
+                    ? "Payment started"
+                    : "QR ready"
+                  : mobilePlatform
+                    ? "Place Order & Pay with GPay"
+                    : "Place Order"}
             </button>
             <p className="mt-4 text-center text-xs text-muted-foreground">
               By placing an order, you agree to our Terms and Privacy Policy.
