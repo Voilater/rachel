@@ -65,6 +65,12 @@ function detectMobilePlatform(): MobilePlatform {
   if (typeof navigator === "undefined") return null;
   const ua = navigator.userAgent;
   if (/Android/i.test(ua)) return "android";
+  const uaData = (
+    navigator as Navigator & {
+      userAgentData?: { mobile?: boolean; platform?: string };
+    }
+  ).userAgentData;
+  if (uaData?.mobile && /android/i.test(uaData.platform ?? "")) return "android";
   // iPadOS reports itself as a Mac, so also check for a touch screen.
   if (
     /iPhone|iPad|iPod/i.test(ua) ||
@@ -268,8 +274,18 @@ function CheckoutPage() {
   const [upiPayment, setUpiPayment] = useState<UpiPayment | null>(null);
   const [mobilePlatform, setMobilePlatform] = useState<MobilePlatform>(null);
   const [upiIdCopied, setUpiIdCopied] = useState(false);
+  const [showQrOnMobile, setShowQrOnMobile] = useState(false);
+  // Re-check when the window changes too (rotating, or switching device in
+  // browser dev tools), not only on first load.
   useEffect(() => {
-    setMobilePlatform(detectMobilePlatform());
+    const update = () => setMobilePlatform(detectMobilePlatform());
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("focus", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("focus", update);
+    };
   }, []);
   const [paymentCartFingerprint, setPaymentCartFingerprint] = useState<
     string | null
@@ -685,7 +701,9 @@ function CheckoutPage() {
       setUpiPayment(payment);
       // On phones, go straight to Google Pay. The QR, other-app link and UPI
       // ID stay on the page in case Google Pay is missing or declines.
-      const googlePayUrl = getGooglePayUrl(payment.upiUri, mobilePlatform);
+      const platform = detectMobilePlatform();
+      setMobilePlatform(platform);
+      const googlePayUrl = getGooglePayUrl(payment.upiUri, platform);
       if (googlePayUrl) window.location.href = googlePayUrl;
     } catch (err) {
       const message = getCheckoutErrorMessage(
@@ -1079,9 +1097,11 @@ function CheckoutPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     To {upiPayment.payeeName} · {upiPayment.upiId}
                   </p>
-                  <div className="mx-auto mt-4 w-fit rounded-xl border border-border bg-white p-3">
-                    <QRCodeSVG value={upiPayment.upiUri} size={220} level="M" />
-                  </div>
+                  {(!mobilePlatform || showQrOnMobile) && (
+                    <div className="mx-auto mt-4 w-fit rounded-xl border border-border bg-white p-3">
+                      <QRCodeSVG value={upiPayment.upiUri} size={220} level="M" />
+                    </div>
+                  )}
                   {mobilePlatform && (
                     <div className="mt-4 flex flex-col gap-2">
                       <a
@@ -1099,6 +1119,13 @@ function CheckoutPage() {
                       >
                         Pay with another UPI app
                       </a>
+                      <button
+                        type="button"
+                        onClick={() => setShowQrOnMobile((shown) => !shown)}
+                        className="text-xs font-semibold text-muted-foreground underline underline-offset-2"
+                      >
+                        {showQrOnMobile ? "Hide QR code" : "Show QR code"}
+                      </button>
                     </div>
                   )}
                   <button
@@ -1118,9 +1145,10 @@ function CheckoutPage() {
                   </button>
                   {mobilePlatform && (
                     <p className="mt-3 text-left text-xs leading-relaxed text-muted-foreground">
-                      If Google Pay didn&apos;t open or shows an error, scan the
-                      QR code above or pay {formatPrice(Number(upiPayment.amount))}{" "}
-                      to the UPI ID from any UPI app.
+                      If Google Pay didn&apos;t open or shows an error, use
+                      another UPI app, or pay{" "}
+                      {formatPrice(Number(upiPayment.amount))} to the UPI ID
+                      above.
                     </p>
                   )}
                   <p className="mt-4 text-left text-xs leading-relaxed text-muted-foreground">
