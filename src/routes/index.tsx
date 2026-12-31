@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Gift, Gem, Heart, Sparkles, Truck, X } from "lucide-react";
+import { ArrowRight, Gem, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { InstagramReelStrip } from "@/components/InstagramReelStrip";
 import { ProductCard } from "@/components/ProductCard";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { HeroBanner } from "@/components/home/HeroBanner";
 import { emptyShopFilters } from "@/lib/shop-filters";
 import { toInventoryItem } from "@/lib/inventory-store";
 import {
@@ -27,12 +28,6 @@ const HERO_PORTRAIT = {
   name: "Portrait for Rachel Paradise",
   image: "/images/hero-feature-3.jpeg",
 };
-const HERO_FEATURES = [
-  { label: "Premium Beads", icon: Gem },
-  { label: "Jewellery Items", icon: Gift },
-  { label: "Customise", icon: Sparkles },
-  { label: "PAN India Delivery", icon: Truck },
-] as const;
 
 const BEAD_CATEGORIES = new Set(["Beads", "Fancy beads", "Raw materials"]);
 const BRAND_PROMISES = [
@@ -249,92 +244,7 @@ function HomePage() {
   return (
     <PageLayout>
       <JsonLd data={faqJsonLd(homeFaqs)} />
-      {/* Hero */}
-      <section
-        aria-labelledby="home-hero-title"
-        className="relative overflow-hidden bg-[#fff8f8] px-3 py-4 sm:px-6 sm:py-6"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-2 rounded-[2rem] border border-gold/50 sm:inset-4"
-        />
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.75rem] border-2 border-gold/80 bg-white shadow-[0_18px_48px_rgba(90,20,50,0.12)]">
-          <div className="grid md:grid-cols-[0.85fr_1.15fr]">
-            <div className="relative h-[18rem] overflow-hidden sm:h-[24rem] md:h-auto md:min-h-[34rem]">
-              <img
-                src={HERO_PORTRAIT.image}
-                alt={HERO_PORTRAIT.name}
-                className="size-full object-cover object-[center_18%]"
-                fetchPriority="high"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-plum/45 via-transparent to-white/10" />
-              <span className="absolute bottom-4 left-4 rounded-full border border-white/60 bg-white/85 px-4 py-2 text-xs font-semibold tracking-wide text-plum shadow-sm">
-                Rachel Paradise · Madurai
-              </span>
-            </div>
-            <div className="relative flex flex-col items-center justify-center px-5 py-8 text-center sm:px-8 sm:py-10 lg:px-14">
-              <Sparkles
-                aria-hidden="true"
-                className="absolute right-5 top-5 size-8 text-gold/70 sm:right-8 sm:top-8 sm:size-10"
-              />
-              <p className="font-serif text-xl italic text-plum sm:text-2xl">
-                Welcome to
-              </p>
-              <h1
-                id="home-hero-title"
-                className="mt-1 font-script text-[clamp(2.5rem,6vw,5.25rem)] leading-[1.05] tracking-tight text-[#741342]"
-              >
-                {siteConfig.name}
-              </h1>
-              <div className="my-4 flex w-full max-w-sm items-center gap-3 text-gold">
-                <span className="h-px flex-1 bg-gold/70" />
-                <Heart
-                  aria-hidden="true"
-                  className="size-8 fill-blush text-gold"
-                />
-                <span className="h-px flex-1 bg-gold/70" />
-              </div>
-              <p className="flex items-center gap-2 font-script text-2xl text-plum sm:text-3xl">
-                Handmade with Love
-                <Heart
-                  aria-hidden="true"
-                  className="size-7 fill-burgundy text-burgundy sm:size-8"
-                />
-              </p>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-foreground/75 sm:text-base">
-                {siteConfig.description}
-              </p>
-              <ul className="mt-7 grid w-full max-w-xl grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-gold/40">
-                {HERO_FEATURES.map(({ label, icon: Icon }) => (
-                  <li
-                    key={label}
-                    className="flex flex-col items-center gap-2 px-2 text-center text-[10px] font-semibold uppercase leading-tight tracking-wide text-plum sm:px-3"
-                  >
-                    <span className="flex size-11 items-center justify-center rounded-full border border-gold/60 bg-white text-plum shadow-sm">
-                      <Icon aria-hidden="true" className="size-5" />
-                    </span>
-                    <span className="max-w-[6rem]">{label}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
-                <Link
-                  to="/shop"
-                  className="inline-flex w-full items-center justify-center bg-burgundy px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90 sm:w-auto sm:px-8 sm:tracking-[0.15em]"
-                >
-                  Shop Now
-                </Link>
-                <Link
-                  to="/customize"
-                  className="inline-flex w-full items-center justify-center border-2 border-burgundy px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-burgundy transition-colors hover:bg-burgundy/5 sm:w-auto sm:px-8 sm:tracking-[0.15em]"
-                >
-                  Customize Your Jewelry
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroBanner />
 
       <section
         aria-label="Rachel Paradise shopping highlights"
