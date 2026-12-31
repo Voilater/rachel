@@ -19,7 +19,7 @@ import { aeoAnswers, buildPageHead, faqJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 
 const HERO_IMAGE = "/images/hero.png";
-const PHILOSOPHY_IMAGE = "/images/hero.png";
+const PHILOSOPHY_IMAGE = "/images/philosophy-rachel.webp";
 const JOURNAL_IMAGE = "/images/hero.png";
 const HERO_PORTRAIT = {
   name: "Portrait for Rachel Paradise",
@@ -392,8 +392,11 @@ function HomePage() {
           <div className="overflow-hidden rounded-2xl">
             <img
               src={PHILOSOPHY_IMAGE}
-              alt="Artisan crafting pearl jewelry"
-              className="aspect-[4/5] w-full object-cover lg:aspect-auto lg:h-[560px]"
+              alt="Rachel making handmade jewellery at the Rachel Paradise stall"
+              className="mx-auto aspect-[1179/1585] w-full max-w-lg rounded-2xl object-cover"
+              loading="lazy"
+              width={1179}
+              height={1585}
             />
           </div>
           <div>
