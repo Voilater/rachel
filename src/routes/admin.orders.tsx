@@ -239,7 +239,9 @@ function OrderCard({
               ) : null}
               {order.payment?.status === "paid" ? (
                 <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                  Payment verified
+                  {order.payment.provider === "Razorpay"
+                    ? "Paid · Razorpay"
+                    : "Payment verified"}
                 </span>
               ) : null}
               {order.customer.isGuest ? (
@@ -260,11 +262,15 @@ function OrderCard({
             </p>
             {order.payment?.paymentId ? (
               <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
-                Payment reference: {order.payment.paymentId}
+                {order.payment.provider === "Razorpay"
+                  ? "Razorpay payment ID"
+                  : "Payment reference"}
+                : {order.payment.paymentId}
               </p>
             ) : null}
-            {order.payment?.transactionReference ||
-            order.payment?.status === "pending" ? (
+            {order.payment?.provider !== "Razorpay" &&
+            (order.payment?.transactionReference ||
+              order.payment?.status === "pending") ? (
               <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
                 UTR: {order.payment?.transactionReference ?? "Not submitted"}
               </p>
@@ -347,7 +353,10 @@ function OrderCard({
               </p>
               {order.payment?.paymentId ? (
                 <p className="mt-3 break-all font-mono text-xs text-muted-foreground">
-                  Payment reference: {order.payment.paymentId}
+                  {order.payment.provider === "Razorpay"
+                    ? "Razorpay payment ID"
+                    : "Payment reference"}
+                  : {order.payment.paymentId}
                 </p>
               ) : null}
             </div>
@@ -569,14 +578,25 @@ function OrderDetailModal({
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {order.payment.provider ?? "Payment"} reference
               </p>
-              {order.payment.transactionReference ? (
+              {order.payment.provider === "Razorpay" ? (
                 <p className="mt-1 break-all font-mono text-sm text-foreground">
-                  UTR: {order.payment.transactionReference}
+                  Payment ID: {order.payment.paymentId}
+                  <span className="ml-2 font-sans text-xs text-emerald-700">
+                    Paid and confirmed with Razorpay
+                  </span>
                 </p>
-              ) : null}
-              <p className="mt-3 break-all font-mono text-sm text-foreground">
-                Order reference: {order.payment.paymentId}
-              </p>
+              ) : (
+                <>
+                  {order.payment.transactionReference ? (
+                    <p className="mt-1 break-all font-mono text-sm text-foreground">
+                      UTR: {order.payment.transactionReference}
+                    </p>
+                  ) : null}
+                  <p className="mt-3 break-all font-mono text-sm text-foreground">
+                    Order reference: {order.payment.paymentId}
+                  </p>
+                </>
+              )}
               {order.payment.provider === "UPI QR" ? (
                 <div className="mt-4">
                   <button
