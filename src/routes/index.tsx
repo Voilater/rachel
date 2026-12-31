@@ -341,15 +341,15 @@ function HomePage() {
       </section>
       */}
 
-      {/* Recommended For You */}
+      {/* Our Products */}
       <section className="bg-white py-16 md:py-24">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
           <h2 className="text-center font-serif text-3xl text-burgundy md:text-4xl lg:text-5xl">
-            Recommended For You
+            Our Products
           </h2>
           {recommended.length === 0 ? (
             <p className="mt-12 text-center text-sm text-muted-foreground">
-              Recommendations will appear once products are in Admin Inventory.
+              Products will appear once they are in Admin Inventory.
             </p>
           ) : (
             <div className="mt-12 grid auto-rows-fr items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
