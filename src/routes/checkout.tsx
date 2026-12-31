@@ -41,6 +41,7 @@ import {
   verifyRazorpayPayment,
 } from "@/server/payment";
 import { cn } from "@/lib/utils";
+import { isFreeShippingPromoActive } from "@/lib/promotions";
 import { migrateStorageKeys } from "@/lib/storage-migration";
 
 export const Route = createFileRoute("/checkout")({
@@ -1192,10 +1193,17 @@ function CheckoutPage() {
                         <p className="mt-1 text-sm text-muted-foreground">
                           {option.eta}
                         </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {option.note} Estimated shipping:{" "}
-                          {formatPrice(option.pricePerKg * billableWeightKg)}.
-                        </p>
+                        {isFreeShippingPromoActive() ? (
+                          <p className="mt-1 text-xs font-semibold text-burgundy">
+                            Free shipping this week (New Year offer, 1–7
+                            January).
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {option.note} Estimated shipping:{" "}
+                            {formatPrice(option.pricePerKg * billableWeightKg)}.
+                          </p>
+                        )}
                       </div>
                     </div>
                   </button>
@@ -1515,7 +1523,13 @@ function CheckoutPage() {
                   )
                 </dt>
                 <dd className="font-medium">
-                  <Price amount={shipping} />
+                  {shipping === 0 && isFreeShippingPromoActive() ? (
+                    <span className="font-medium uppercase text-burgundy">
+                      Free
+                    </span>
+                  ) : (
+                    <Price amount={shipping} />
+                  )}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">

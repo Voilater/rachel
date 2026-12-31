@@ -7,6 +7,10 @@ import { Price } from "@/components/Price";
 import { useAuth } from "@/lib/auth";
 import { getCartItemKey, useCart } from "@/lib/cart";
 import { computeOrderTotals } from "@/lib/order-totals";
+import {
+  FREE_SHIPPING_PROMO,
+  isFreeShippingPromoActive,
+} from "@/lib/promotions";
 import { buildPageHead } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-data";
 
@@ -28,7 +32,8 @@ function CartPage() {
 
   const subtotal = items.reduce((sum, i) => sum + i.linePrice * i.quantity, 0);
   const { shipping, tax, total } = computeOrderTotals(items, "standard");
-  const hasFreeShipping = items.length > 0;
+  const freeShippingPromo = isFreeShippingPromoActive();
+  const hasFreeShipping = items.length > 0 && freeShippingPromo;
   const checkoutTo = clientUser ? "/checkout" : "/login";
   const checkoutSearch = clientUser
     ? undefined
@@ -116,7 +121,7 @@ function CartPage() {
               {hasFreeShipping && (
                 <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-blush-card px-4 py-4 text-sm font-medium text-burgundy">
                   <Truck className="size-4 shrink-0" />
-                  You&apos;ve unlocked Free Shipping on this order!
+                  {FREE_SHIPPING_PROMO.cartMessage}
                 </div>
               )}
             </div>
@@ -131,7 +136,13 @@ function CartPage() {
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">Shipping</dt>
-                  <dd className="font-medium uppercase text-burgundy">Free</dd>
+                  {freeShippingPromo ? (
+                    <dd className="font-medium uppercase text-burgundy">Free</dd>
+                  ) : (
+                    <dd className="text-right text-muted-foreground">
+                      Calculated at checkout
+                    </dd>
+                  )}
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">Estimated Tax</dt>

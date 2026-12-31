@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Gem, X } from "lucide-react";
+import { ArrowRight, Gem, Truck, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { InstagramReelStrip } from "@/components/InstagramReelStrip";
@@ -9,6 +9,10 @@ import { HeroBanner } from "@/components/home/HeroBanner";
 import { emptyShopFilters } from "@/lib/shop-filters";
 import { toInventoryItem } from "@/lib/inventory-store";
 import { normalizeShopCategory } from "@/lib/shop-categories";
+import {
+  FREE_SHIPPING_PROMO,
+  isFreeShippingPromoActive,
+} from "@/lib/promotions";
 import { staticInventoryItems } from "@/lib/static-catalog";
 import { getStaticReelViews } from "@/lib/static-reel-views";
 import { isStaticSite } from "@/lib/static-site";
@@ -267,6 +271,27 @@ function HomePage() {
   return (
     <PageLayout>
       <JsonLd data={faqJsonLd(homeFaqs)} />
+      {isFreeShippingPromoActive() && (
+        <section
+          aria-label="New Year offer"
+          className="overflow-hidden bg-burgundy py-2.5 text-white"
+        >
+          <p className="sr-only">{FREE_SHIPPING_PROMO.banner}</p>
+          <div className="announcement-marquee" aria-hidden="true">
+            <div className="announcement-marquee-track flex w-max items-center">
+              {Array.from({ length: 8 }, (_, index) => (
+                <span
+                  key={index}
+                  className="flex items-center gap-3 px-6 text-[11px] font-bold uppercase tracking-[0.18em] md:px-10 md:text-xs"
+                >
+                  <Truck className="size-4 shrink-0" />
+                  {FREE_SHIPPING_PROMO.banner}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
       <HeroBanner />
 
       <section

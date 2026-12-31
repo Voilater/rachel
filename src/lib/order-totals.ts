@@ -1,3 +1,5 @@
+import { isFreeShippingPromoActive } from "@/lib/promotions";
+
 export const TAX_RATE = 0.08;
 
 export const PROCESSING_FEE = 40;
@@ -48,6 +50,7 @@ export interface CartLineInput {
 export function computeOrderTotals(
   items: CartLineInput[],
   delivery: DeliveryMethod = "standard",
+  now: number = Date.now(),
 ) {
   const subtotal = items.reduce((sum, i) => sum + i.linePrice * i.quantity, 0);
   const shipmentWeightGrams = items.reduce(
@@ -59,11 +62,13 @@ export function computeOrderTotals(
   const billableWeightKg =
     shipmentWeightGrams > 0 ? Math.ceil(shipmentWeightGrams / 1000) : 0;
   const option = deliveryOptions.find((item) => item.id === delivery);
-  const shipping = option
-    ? option.pricePerKg * billableWeightKg
-    : delivery === "express"
-      ? 15
-      : 0;
+  const shipping = isFreeShippingPromoActive(now)
+    ? 0
+    : option
+      ? option.pricePerKg * billableWeightKg
+      : delivery === "express"
+        ? 15
+        : 0;
   const processingFee = option && subtotal > 0 ? PROCESSING_FEE : 0;
   const tax = subtotal * TAX_RATE;
   const total = subtotal + shipping + processingFee + tax;

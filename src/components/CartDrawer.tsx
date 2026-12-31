@@ -1,4 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import {
+  FREE_SHIPPING_PROMO,
+  isFreeShippingPromoActive,
+} from "@/lib/promotions";
 import { X } from "lucide-react";
 
 import { Price } from "@/components/Price";
@@ -38,9 +42,9 @@ export function CartDrawer() {
           </button>
         </div>
 
-        {count > 0 && (
+        {count > 0 && isFreeShippingPromoActive() && (
           <div className="bg-blush-card px-6 py-3 text-center text-xs font-medium text-burgundy">
-            You&apos;ve unlocked Free Shipping!
+            {FREE_SHIPPING_PROMO.cartMessage}
           </div>
         )}
 
