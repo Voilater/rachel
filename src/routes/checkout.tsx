@@ -1532,12 +1532,14 @@ function CheckoutPage() {
                   )}
                 </dd>
               </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Processing fee</dt>
-                <dd>
-                  <Price amount={processingFee} />
-                </dd>
-              </div>
+              {processingFee > 0 && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">Processing fee</dt>
+                  <dd>
+                    <Price amount={processingFee} />
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">Tax</dt>
                 <dd>

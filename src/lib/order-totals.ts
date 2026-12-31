@@ -69,7 +69,9 @@ export function computeOrderTotals(
       : delivery === "express"
         ? 15
         : 0;
-  const processingFee = option && subtotal > 0 ? PROCESSING_FEE : 0;
+  // Processing fee switched off for now. To charge it again, restore this:
+  // const processingFee = option && subtotal > 0 ? PROCESSING_FEE : 0;
+  const processingFee = 0;
   const tax = subtotal * TAX_RATE;
   const total = subtotal + shipping + processingFee + tax;
 
