@@ -50,6 +50,7 @@ export const Route = createFileRoute("/shop/$productId")({
         staticInventoryItems.find((p) => p.id === params.productId) ?? null;
       return {
         product,
+        imageUrl: product?.image ?? null,
         related: staticInventoryItems
           .filter(
             (item) => item.id !== params.productId && !isTestOnlyProduct(item),
@@ -66,6 +67,7 @@ export const Route = createFileRoute("/shop/$productId")({
     } catch {
       return {
         product: null,
+        imageUrl: null,
         related: [],
         error: true,
         relatedError: false,
@@ -74,6 +76,7 @@ export const Route = createFileRoute("/shop/$productId")({
     if (!row) {
       return {
         product: null,
+        imageUrl: null,
         related: [],
         error: false,
         relatedError: false,
@@ -85,6 +88,7 @@ export const Route = createFileRoute("/shop/$productId")({
       });
       return {
         product: toInventoryItem(row),
+        imageUrl: row.imageUrl,
         related: related.products.map((item) =>
           toRelatedProduct(toInventoryItem(item)),
         ),
@@ -94,6 +98,7 @@ export const Route = createFileRoute("/shop/$productId")({
     } catch {
       return {
         product: toInventoryItem(row),
+        imageUrl: row.imageUrl,
         related: [],
         error: false,
         relatedError: true,
@@ -113,7 +118,7 @@ export const Route = createFileRoute("/shop/$productId")({
       title: product.name,
       description: product.description.slice(0, 160),
       path: `/shop/${product.id}`,
-      image: product.image,
+      image: loaderData?.imageUrl ?? undefined,
       type: "product",
       keywords: [
         product.name,
@@ -187,8 +192,9 @@ function ProductDetailPage() {
             id: product.id,
             name: product.name,
             description: product.description,
-            image: product.image,
+            image: loaderData.imageUrl ?? "",
             price: product.price,
+            weightGrams: product.weightGrams,
             sku: product.sku,
             category: product.category,
             rating: product.rating,

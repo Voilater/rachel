@@ -1,4 +1,5 @@
 import { siteConfig } from "@/lib/site-data";
+import { computeOrderTotals, deliveryOptions } from "@/lib/order-totals";
 
 export function getSiteUrl() {
   const fromEnv =
@@ -133,6 +134,45 @@ export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>) {
   };
 }
 
+/**
+ * Shipping for one unit of a product with the cheapest courier (ST Courier),
+ * using the same calculation as checkout, so free-shipping offers show too.
+ */
+function productShippingDetails(price: number, weightGrams?: number) {
+  const courier = deliveryOptions[0];
+  const { shipping } = computeOrderTotals(
+    [{ linePrice: price, quantity: 1, weightGrams }],
+    courier.id,
+  );
+  return {
+    "@type": "OfferShippingDetails",
+    shippingRate: {
+      "@type": "MonetaryAmount",
+      value: shipping,
+      currency: "INR",
+    },
+    shippingDestination: {
+      "@type": "DefinedRegion",
+      addressCountry: "IN",
+    },
+    deliveryTime: {
+      "@type": "ShippingDeliveryTime",
+      handlingTime: {
+        "@type": "QuantitativeValue",
+        minValue: 1,
+        maxValue: 2,
+        unitCode: "DAY",
+      },
+      transitTime: {
+        "@type": "QuantitativeValue",
+        minValue: 3,
+        maxValue: 5,
+        unitCode: "DAY",
+      },
+    },
+  };
+}
+
 export function productJsonLd(product: {
   id: string;
   name: string;
@@ -144,6 +184,7 @@ export function productJsonLd(product: {
   rating?: number;
   reviewCount?: number;
   stock?: number;
+  weightGrams?: number;
 }) {
   const availability =
     typeof product.stock === "number" && product.stock <= 0
@@ -155,7 +196,10 @@ export function productJsonLd(product: {
     "@type": "Product",
     name: product.name,
     description: product.description,
-    image: [absoluteUrl(product.image)],
+    // Never put inline (data:) images here: Google rejects them as URLs.
+    ...(product.image && !product.image.startsWith("data:")
+      ? { image: [absoluteUrl(product.image)] }
+      : {}),
     sku: product.sku ?? product.id,
     brand: {
       "@type": "Brand",
@@ -173,6 +217,7 @@ export function productJsonLd(product: {
         "@type": "Organization",
         name: siteConfig.brandName,
       },
+      shippingDetails: productShippingDetails(product.price, product.weightGrams),
     },
     ...(product.rating
       ? {

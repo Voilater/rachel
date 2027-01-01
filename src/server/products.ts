@@ -403,10 +403,20 @@ export const getProductById = createServerFn({ method: "GET" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const row = await queryOne<ProductRow>(
-      "SELECT * FROM products WHERE id = ?",
+      "SELECT *, UNIX_TIMESTAMP(updated_at) AS image_version FROM products WHERE id = ?",
       [data.id],
     );
-    return row ? mapProductRow(row) : null;
+    if (!row) return null;
+    return {
+      ...mapProductRow(row),
+      /**
+       * A real URL for the main photo, for search engines and link previews.
+       * Photos stored as data URLs are served from /api/product-image.
+       */
+      imageUrl: row.image.startsWith("data:")
+        ? productImageUrl(row.id, row.image_version)
+        : row.image,
+    };
   });
 
 export const createProduct = createServerFn({ method: "POST" })
