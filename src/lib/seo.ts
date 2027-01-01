@@ -218,6 +218,12 @@ export function productJsonLd(product: {
         name: siteConfig.brandName,
       },
       shippingDetails: productShippingDetails(product.price, product.weightGrams),
+      // Handmade pieces are not returnable.
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "IN",
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+      },
     },
     ...(product.rating
       ? {
