@@ -139,7 +139,9 @@ function ProductDetailPage() {
   const product = isTestOnlyProduct(foundProduct ?? {})
     ? undefined
     : foundProduct;
-  const productOptions = CHARM_COLOR_OPTIONS;
+  // Colour options switched off for now. To show them again, restore:
+  // const productOptions = CHARM_COLOR_OPTIONS;
+  const productOptions: typeof CHARM_COLOR_OPTIONS = [];
   const related: Product[] = loaderData.related;
   const [activeImage, setActiveImage] = useState(0);
   const [selectedColor, setSelectedColor] = useState(CHARM_COLOR_OPTIONS[0].id);
@@ -390,7 +392,7 @@ function ProductDetailPage() {
               onClick={() =>
                 addItem(product, {
                   size: selectedSize,
-                  colorId: selectedColor,
+                  colorId: selectedOption ? selectedColor : "default",
                   quantity,
                   ...(selectedOption
                     ? { subtitle: `Option: ${selectedOption.label}` }
